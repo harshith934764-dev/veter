@@ -254,6 +254,25 @@
     @media(max-width:760px){.ipl-home-card{grid-template-columns:1fr;gap:18px}.ipl-home-art{min-height:0}.ipl-home-art img{width:100%;max-height:190px;transform:none}.ipl-home-feature{padding-top:14px}}
   </style>
 
+
+  <style>
+    .ipl-welcome-overlay{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:18px;background:rgba(3,7,16,.88);backdrop-filter:blur(9px);opacity:1;transition:opacity .25s ease}
+    .ipl-welcome-overlay[hidden]{display:none}
+    .ipl-welcome-dialog{position:relative;width:min(900px,100%);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid rgba(245,197,24,.55);border-radius:24px;background:linear-gradient(110deg,rgba(5,12,27,.98),rgba(5,12,27,.78)),url('/games/ipl2026/assets/stadium.jpg') center/cover;color:#fff;box-shadow:0 24px 90px rgba(0,0,0,.55)}
+    .ipl-welcome-inner{padding:clamp(28px,6vw,64px);max-width:690px}
+    .ipl-welcome-tag{display:inline-block;margin-bottom:16px;padding:7px 12px;border:1px solid rgba(245,197,24,.5);border-radius:30px;color:#f7d85d;font-size:11px;font-weight:900;letter-spacing:.13em}
+    .ipl-welcome-dialog h2{margin:0 0 14px;font-size:clamp(34px,7vw,64px);line-height:1.02;color:#fff}
+    .ipl-welcome-dialog h2 span{color:#f5c518}
+    .ipl-welcome-dialog p{max-width:560px;color:#e0e6f0;font-size:16px;line-height:1.65}
+    .ipl-welcome-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+    .ipl-welcome-play{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:12px;background:#f5c518;color:#111827;font-weight:900;text-decoration:none}
+    .ipl-welcome-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:25px;cursor:pointer}
+    .ipl-welcome-skip{border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:13px 18px;background:rgba(255,255,255,.08);color:#fff;font-weight:750;cursor:pointer}
+    .ipl-welcome-foot{font-size:11px!important;color:#b9c3d2!important;margin-top:18px}
+    @media(max-width:560px){.ipl-welcome-overlay{padding:10px}.ipl-welcome-dialog{border-radius:18px}.ipl-welcome-inner{padding:52px 22px 26px}.ipl-welcome-dialog p{font-size:14px}.ipl-welcome-actions>*{width:100%}}
+    @media(prefers-reduced-motion:reduce){.ipl-welcome-overlay{transition:none}}
+  </style>
+
 </head>
 <body>
   <header>
@@ -274,6 +293,23 @@
       </div>
     </nav>
   </header>
+
+
+  <div class="ipl-welcome-overlay" id="iplWelcome" hidden>
+    <section class="ipl-welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="iplWelcomeTitle" aria-describedby="iplWelcomeDesc">
+      <button class="ipl-welcome-close" type="button" id="iplWelcomeClose" aria-label="Close welcome popup">×</button>
+      <div class="ipl-welcome-inner">
+        <span class="ipl-welcome-tag">🏏 FEATURED ON VETER · IPL 2026</span>
+        <h2 id="iplWelcomeTitle">Your IPL season.<br><span>Your decisions.</span></h2>
+        <p id="iplWelcomeDesc">Choose your franchise, build your Playing XI and take charge of the championship. Your cricket journey starts here.</p>
+        <div class="ipl-welcome-actions">
+          <a class="ipl-welcome-play" href="/games/ipl2026/">PLAY IPL 2026 NOW&nbsp; →</a>
+          <button class="ipl-welcome-skip" type="button" id="iplWelcomeSkip">Explore Veter website</button>
+        </div>
+        <p class="ipl-welcome-foot">Independent fan-made browser game. Not affiliated with or endorsed by the IPL or BCCI.</p>
+      </div>
+    </section>
+  </div>
 
   <main>
 
@@ -656,6 +692,30 @@ say score</textarea>
       </div>
     </div>
   </footer>
+
+
+  <script>
+    (function () {
+      const popup = document.getElementById('iplWelcome');
+      if (!popup) return;
+      const close = () => {
+        popup.hidden = true;
+        document.body.style.overflow = '';
+        try { sessionStorage.setItem('veterIplWelcomeSeen', '1'); } catch (_) {}
+      };
+      document.getElementById('iplWelcomeClose').addEventListener('click', close);
+      document.getElementById('iplWelcomeSkip').addEventListener('click', close);
+      popup.addEventListener('click', event => { if (event.target === popup) close(); });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape' && !popup.hidden) close(); });
+      let seen = false;
+      try { seen = sessionStorage.getItem('veterIplWelcomeSeen') === '1'; } catch (_) {}
+      if (!seen) {
+        popup.hidden = false;
+        document.body.style.overflow = 'hidden';
+        document.getElementById('iplWelcomeClose').focus();
+      }
+    })();
+  </script>
 
   <script src="/assets/js/home.js" defer></script>
   <script src="/animations.js?v=1" defer></script>
