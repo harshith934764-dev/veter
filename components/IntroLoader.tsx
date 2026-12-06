@@ -4,19 +4,23 @@ import { useEffect, useState } from "react";
 
 export default function IntroLoader() {
   const [visible, setVisible] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setVisible(true);
-    const timeout = window.setTimeout(() => setVisible(false), 760);
-    return () => window.clearTimeout(timeout);
+    const leaveTimer = window.setTimeout(() => setLeaving(true), 560);
+    const hideTimer = window.setTimeout(() => setVisible(false), 800);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, []);
 
   if (!visible) return null;
 
   return (
-    <div className="veter-intro" role="status" aria-label="Loading VETER">
+    <div className={`veter-intro ${leaving ? "is-leaving" : ""}`} role="status" aria-label="Loading VETER">
       <div className="veter-intro-scene" aria-hidden="true">
         <div className="veter-intro-ring veter-intro-ring-a" />
         <div className="veter-intro-ring veter-intro-ring-b" />
