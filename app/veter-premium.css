@@ -175,3 +175,45 @@ body { background: var(--ink); color: var(--mint); font-family: Inter, ui-sans-s
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .index-card, .index-card:hover { transform: none !important; }
 }
+
+/* Short 3D brand intro — no external assets or network dependency. */
+.veter-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: radial-gradient(ellipse at 50% 44%, #142b43 0%, #0b1524 48%, #070c14 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .24s ease, visibility .24s ease;
+}
+.veter-intro.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+.veter-intro-scene { position: relative; width: 112px; height: 112px; display: grid; place-items: center; perspective: 700px; margin-bottom: 12px; }
+.veter-intro-ring { position: absolute; inset: 8px; border: 1px solid rgb(122 213 244 / 35%); border-radius: 50%; transform-style: preserve-3d; }
+.veter-intro-ring-a { transform: rotateX(68deg) rotateZ(-20deg); animation: veter-loader-orbit 3.4s linear infinite; }
+.veter-intro-ring-b { inset: 17px; border-color: rgb(157 180 255 / 28%); transform: rotateY(68deg) rotateX(20deg); animation: veter-loader-orbit-reverse 4.2s linear infinite; }
+.veter-intro-cube { position: relative; width: 48px; height: 48px; transform-style: preserve-3d; animation: veter-loader-cube 2.8s cubic-bezier(.45,.05,.55,.95) infinite; }
+.veter-cube-face { position: absolute; inset: 0; display: grid; place-items: center; border: 1px solid rgb(175 224 250 / 65%); background: linear-gradient(145deg, rgb(111 188 233 / 32%), rgb(32 64 100 / 88%)); color: #effaff; font: 900 27px/1 Inter,system-ui,sans-serif; text-shadow: 0 0 16px rgb(117 220 250 / 35%); backface-visibility: hidden; }
+.veter-cube-front { transform: translateZ(24px); }
+.veter-cube-back { transform: rotateY(180deg) translateZ(24px); }
+.veter-cube-right { transform: rotateY(90deg) translateZ(24px); }
+.veter-cube-left { transform: rotateY(-90deg) translateZ(24px); }
+.veter-cube-top { transform: rotateX(90deg) translateZ(24px); }
+.veter-cube-bottom { transform: rotateX(-90deg) translateZ(24px); }
+.veter-intro-wordmark { margin: 0; color: #f1f8ff; font: 850 19px/1.2 Inter,system-ui,sans-serif; letter-spacing: .25em; }
+.veter-intro-wordmark span { color: #83def6; }
+.veter-intro-caption { margin: 3px 0 0; color: #8ea7bf; font: 750 8px/1.4 Inter,system-ui,sans-serif; letter-spacing: .2em; }
+.veter-intro-progress { width: 104px; height: 2px; margin-top: 18px; overflow: hidden; border-radius: 99px; background: rgb(155 190 220 / 16%); }
+.veter-intro-progress span { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #78d7f2, #a9baff); animation: veter-loader-progress .9s ease-in-out infinite; }
+@keyframes veter-loader-cube { 0%,100% { transform: rotateX(-18deg) rotateY(0deg) rotateZ(-7deg); } 50% { transform: rotateX(18deg) rotateY(180deg) rotateZ(7deg); } }
+@keyframes veter-loader-orbit { to { transform: rotateX(68deg) rotateZ(340deg); } }
+@keyframes veter-loader-orbit-reverse { to { transform: rotateY(68deg) rotateX(20deg) rotateZ(-360deg); } }
+@keyframes veter-loader-progress { 0% { transform: translateX(-115%); } 100% { transform: translateX(260%); } }
+@media (max-width: 600px) { .veter-intro-scene { transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) {
+  .veter-intro, .veter-intro * { animation: none !important; transition: none !important; }
+}
