@@ -1032,3 +1032,146 @@ main{padding-bottom:150px}
 .audio-switch .audio-knob{position:absolute;top:3px;left:4px;width:22px;height:22px;border-radius:50%;background:#8a93b5;transition:transform .25s,background .25s}
 .audio-switch.on{background:linear-gradient(180deg,#ffd94d,#e6b800);border-color:#f5c518}
 .audio-switch.on .audio-knob{transform:translateX(25px);background:#241a00}
+
+
+/* ============================================================
+   RESPONSIVE OVERLAP FIX — IPL 2026
+   Keep navigation, cards, XI builder, tables and dialogs inside
+   the viewport on tablets and phones.
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:320px}
+.app{width:100%;min-width:0;overflow-x:clip}
+.app :where(main,section,header,nav,div,article,aside,form){min-width:0}
+.app :where(img,svg,canvas,video){max-width:100%}
+.app :where(p,h1,h2,h3,h4,span,b,strong,small){overflow-wrap:anywhere}
+.topbar{width:100%;min-width:0;flex-wrap:wrap;gap:10px 14px}
+.topbar>.brand{flex:0 1 auto;min-width:0}
+.topbar>.stepper{flex:1 1 420px;min-width:0;margin-left:auto}
+.topbar>.league-nav{flex:1 1 100%;min-width:0;max-width:100%;overflow-x:auto}
+.topbar>.league-nav:empty{display:none}
+main#main{width:100%;min-width:0}
+.screen{width:100%;min-width:0}
+.mode-grid,.team-grid,.xi-layout,.league-team-layout,.season-grid,
+.season-hero,.stats-caps-grid,.stats-lower-grid,.awards-grid,
+.bracket-grid,.scorecard-grid{min-width:0}
+.mode-card,.team-card,.panel,.xi-panel,.squad-panel,.bracket-card,
+.award-card,.cap-board,.feature-card{min-width:0;max-width:100%}
+.xi-layout{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr)}
+.xi-panel{top:82px}
+.squad-panel,.xi-panel{max-height:calc(100vh - 150px)}
+.squad-list,.xi-list{min-width:0}
+.modal{overflow-y:auto;overscroll-behavior:contain}
+.modal-card{width:min(100%,1060px);max-width:100%;min-width:0}
+.modal-actions{flex-wrap:wrap}
+.select-bar{width:min(920px,calc(100vw - 28px));min-width:0;gap:10px;padding:10px 14px}
+.select-bar>.btn{white-space:normal}
+.result-teams,.lock-team{min-width:0;flex-wrap:wrap}
+.scorecard-grid>*,.stats-caps-grid>*,.stats-lower-grid>*{min-width:0}
+.cap-board,.team-stats-panel,.rounds-panel{max-width:100%;min-width:0}
+.cap-table,.points-table{display:table}
+.cap-board,.team-stats-panel,.rounds-panel{overflow-x:auto}
+table{max-width:100%}
+button,a,input,select,textarea{max-width:100%}
+@media(max-width:1100px){
+  .team-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .xi-layout{grid-template-columns:minmax(0,1fr)}
+  .xi-panel{position:static;max-height:none}
+  .squad-panel{max-height:none}
+  .squad-list{max-height:62vh}
+}
+@media(max-width:880px){
+  .topbar{position:relative;align-items:center;padding:10px 14px}
+  .topbar>.brand{flex:1 1 180px}
+  .topbar>.stepper{order:3;flex:1 1 100%;width:100%;margin:0;padding:2px 0 4px}
+  .topbar>.league-nav{order:3;flex-wrap:nowrap}
+  .topbar>.league-nav .league-nav-btn{flex:0 0 auto}
+  .xi-head{flex-wrap:wrap;align-items:flex-start}
+  .xi-head-stats{margin-left:0;width:100%;justify-content:flex-start}
+  .team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats-topbar{gap:10px;flex-wrap:wrap}
+}
+@media(max-width:600px){
+  main#main{padding:16px 12px 120px}
+  .topbar{gap:9px;padding:10px 12px}
+  .brand-title{font-size:16px}
+  .brand-sub{font-size:8px;letter-spacing:.18em;white-space:normal}
+  .topbar>.stepper{gap:4px}
+  .step{padding:5px 8px;font-size:9px;gap:5px}
+  .step .num{width:19px;height:19px;font-size:9px}
+  .step-sep{width:7px}
+  .reset-btn{padding:7px 9px;font-size:9px;letter-spacing:.08em}
+  .screen-head{margin:8px auto 18px;padding:0 4px}
+  h1.mega{font-size:clamp(30px,9vw,44px);line-height:1}
+  .sub{font-size:12px;line-height:1.55}
+  .mode-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .mode-card{padding:18px 15px}
+  .team-grid,.league-team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .team-card{padding:13px 8px}
+  .crest{max-width:68px;max-height:78px}
+  .team-name{font-size:16px;min-height:30px}
+  .team-meta{font-size:10px}
+  .xi-head{padding:12px;gap:10px}
+  .xi-head-stats{gap:7px}
+  .stat-chip{min-width:66px;padding:5px 8px}
+  .xi-layout{gap:12px}
+  .squad-toolbar{align-items:stretch;padding:10px;gap:8px}
+  .search-wrap{flex:1 1 100%;min-width:0}
+  .filter-pills{width:100%;gap:5px}
+  .pill{padding:6px 9px;font-size:9px}
+  .player-row{grid-template-columns:42px minmax(0,1fr);gap:8px;padding:8px}
+  .player-row>.avatar{width:42px;height:42px}
+  .player-row>.pr-main{min-width:0}
+  .pr-name{font-size:12px;gap:5px}
+  .pr-sub{font-size:9px;gap:5px}
+  .ratings{gap:6px;flex-wrap:wrap}
+  .rate{width:calc(33.333% - 5px);min-width:54px}
+  .ovr-box{grid-column:2;flex-direction:row;justify-content:space-between;align-items:center}
+  .ovr{width:34px;height:34px;font-size:18px;border-radius:9px}
+  .add-btn{padding:7px 10px}
+  .xi-item{grid-template-columns:22px 34px minmax(0,1fr) auto;gap:6px;padding:6px}
+  .xi-item .avatar{width:34px;height:34px}
+  .xi-name{font-size:10px;white-space:normal;flex-wrap:wrap}
+  .select-bar{bottom:8px;width:calc(100vw - 16px);padding:9px;gap:8px;border-radius:12px}
+  .select-bar .crest{width:34px;height:40px}
+  .select-bar .sb-name{font-size:15px}
+  .select-bar .sb-sub{font-size:9px}
+  .select-bar .btn{font-size:10px;padding:9px 10px;letter-spacing:.05em}
+  .fx-row{padding:10px}
+  .fx-team{font-size:12px;flex-wrap:wrap}
+  .round-pills{padding:10px;gap:6px}
+  .round-pill{width:38px;height:34px}
+  .bracket-card{padding:12px}
+  .champion-banner{padding:22px 14px}
+  .champ-crest svg,.champ-crest img{width:110px;height:110px}
+  .awards-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .modal{padding:10px}
+  .modal-card{padding:16px;border-radius:16px;max-height:94dvh}
+  .modal-actions{flex-direction:column}
+  .modal-actions .btn{width:100%;justify-content:center;white-space:normal}
+  .result-teams{gap:10px}
+  .mct-side{gap:6px}
+  .mct-crest svg{width:46px;height:46px}
+  .mct-side span{font-size:16px}
+  .mct-mid{min-width:0;font-size:11px}
+  .scorecard-grid{grid-template-columns:minmax(0,1fr);overflow-x:auto}
+  .mc-table{min-width:420px}
+  .cap-table{min-width:500px}
+  .points-table{min-width:620px}
+  .stats-caps-grid,.stats-lower-grid{grid-template-columns:minmax(0,1fr)}
+  .done-actions,.bracket-actions{flex-wrap:wrap;justify-content:center}
+}
+@media(max-width:380px){
+  .team-grid,.league-team-grid{grid-template-columns:minmax(0,1fr)}
+  .topbar>.brand{flex-basis:140px}
+  .brand-title{font-size:14px}
+  .step{padding:4px 6px;font-size:8px}
+  .step-sep{width:4px}
+  .xi-item{grid-template-columns:20px 30px minmax(0,1fr)}
+  .xi-item>:last-child{grid-column:3}
+  .select-bar .sb-sub{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .screen,.player-row,.xi-item,.mode-card,.team-card{animation:none!important;transition:none!important}
+}
