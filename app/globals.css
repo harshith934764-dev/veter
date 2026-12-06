@@ -355,5 +355,3 @@ button { font: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-/* Premium visual layer; original layout foundation above is preserved. */
-@import "./veter-premium.css";
