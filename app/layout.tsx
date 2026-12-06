@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import IntroLoader from "@/components/IntroLoader";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://theveter.in"),
@@ -32,6 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <IntroLoader />
         <Header />
         <main>{children}</main>
         <Footer />
