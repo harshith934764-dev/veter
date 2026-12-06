@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 
 const links = [
   { label: "Explore", href: "/#explore" },
@@ -11,18 +14,32 @@ const links = [
 ];
 
 export default function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <header className="site-header">
       <nav className="site-nav" aria-label="Main navigation">
-        <Link href="/" className="brand" aria-label="VETER home">
+        <Link href="/" className="brand" aria-label="VETER home" onClick={() => setMenuOpen(false)}>
           VETER<span>.</span>
         </Link>
-        <div className="nav-links">
+        <div id="primary-navigation" className={`nav-links ${menuOpen ? "is-open" : ""}`}>
           {links.map((item) => (
-            <Link key={item.href} href={item.href}>{item.label}</Link>
+            <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+              {item.label}
+            </Link>
           ))}
         </div>
-        <Link href="/downloads.html" className="nav-cta">
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <Link href="/downloads.html" className="nav-cta" onClick={() => setMenuOpen(false)}>
           Get VETER <ArrowUpRight size={15} />
         </Link>
       </nav>
