@@ -22,13 +22,15 @@
     @media(prefers-reduced-motion:reduce){#veter-loading-screen,.veter-loader-orbit,.veter-loader-core,.veter-loader-track:after{animation:none!important;transition:none!important}}
   `;
   document.head.appendChild(style);
+  const logoUrl = new URL('./assets/veter-native-logo.png', document.currentScript.src);
   const show = () => {
     if (document.getElementById('veter-loading-screen')) return;
     const overlay = document.createElement('div');
     overlay.id = 'veter-loading-screen';
     overlay.setAttribute('role','status');
     overlay.setAttribute('aria-label','Loading VETER');
-    overlay.innerHTML = '<div class="veter-loader-inner"><div class="veter-loader-mark" aria-hidden="true"><div class="veter-loader-orbit"></div><div class="veter-loader-core"><img src="/assets/veter-native-logo.png" alt="VETER logo"></div></div><div class="veter-loader-name">VETER</div><div class="veter-loader-caption">BUILDING WHAT\'S NEXT</div><div class="veter-loader-track" aria-hidden="true"></div></div>';
+    overlay.innerHTML = '<div class="veter-loader-inner"><div class="veter-loader-mark" aria-hidden="true"><div class="veter-loader-orbit"></div><div class="veter-loader-core"><img alt="VETER logo"></div></div><div class="veter-loader-name">VETER</div><div class="veter-loader-caption">BUILDING WHAT\'S NEXT</div><div class="veter-loader-track" aria-hidden="true"></div></div>';
+    overlay.querySelector('img').src = logoUrl.href;
     document.body.appendChild(overlay);
     const started = Date.now();
     let dismissed = false;
