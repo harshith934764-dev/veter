@@ -1,3 +1,4 @@
+import { projectDownload } from "./veter-project.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyB6ky_ETioOqiONq9T4uousDRpOzOMRRn0",authDomain:"veter-social.firebaseapp.com",projectId:"veter-social",storageBucket:"veter-social.firebasestorage.app",messagingSenderId:"504664421504",appId:"1:504664421504:web:a1f681566757c31b69a265"};
@@ -13,18 +14,49 @@ async function api(path,options={}){const t=await token();const r=await fetch(AP
 function showAuth(){ $("sign-out").hidden=true; $("auth-panel").hidden=false;$("workspace").hidden=true;$("composer-wrap").hidden=true;$("user-label").textContent="Not signed in"}
 const draft=$("draft");
 const build=$("build-app");
-function setBuilder(active){
+const mode=$("ai-mode");
+const normalLabel=()=>mode.value==="code"?"Coding":"＋ Tools";
+function setBuilder(active,coding=false){
+  if(active || mode.value==="code") mode.value="standard";
+  if(coding) mode.value="code";
+  document.querySelector(".ai-tool-menu summary").textContent=normalLabel();
+  $("code-hint").hidden=!coding;
   build.setAttribute("aria-pressed",String(active));
   build.textContent=active?"✓ Build app":"Build app";
   $("build-hint").hidden=!active;
   $("prompt").placeholder=active?"Describe your app or request a change…":"Ask VETER anything…";
   draft.placeholder=active?"Try an expense tracker with categories and monthly totals…":"Ask about code, maths or a new idea…";
-  if(active) $("ai-mode").value="standard";
+  if(coding){
+    $("prompt").placeholder="Describe a project, paste an error or add source files…";
+    draft.placeholder="Try a Django task manager with SQLite and tests…";
+  }
   $("ai-mode").disabled=active;
-  $("use-memory").disabled=active;
-  if(active) $("use-memory").checked=false;
+  $("use-memory").disabled=active||coding;
+  if(active||coding) $("use-memory").checked=false;
 }
-setBuilder(location.hash==="#build");
+setBuilder(location.hash==="#build",location.hash==="#code");
+mode.onchange=()=>{setBuilder(false,mode.value==="code");mode.closest("details").open=false;$("prompt").focus()};
+$("source-files").onchange=async e=>{
+  const files=Array.from(e.target.files);
+  e.target.value="";
+  if(!files.length)return;
+  try{
+    if(files.length>12 || files.some(f=>f.size>48000 || !/^[\w-][\w.-]*\.(py|js|ts|tsx|jsx|html|css|java|c|cpp|h|cs|go|rs|rb|php|sql|json|md|txt|xml|yaml|yml|kt|swift|vue|sh|dart)$/i.test(f.name)))
+      throw Error("Choose up to 12 small text source files. Exclude credentials and secrets.");
+    const parts=await Promise.all(files.map(async f=>{
+      const body=await f.text();
+      if(body.includes("\0"))throw Error("Binary files are unsupported.");
+      return "\n\nFILE: "+f.name+"\n```\n"+body+"\n```";
+    }));
+    const field=$("prompt"),next=field.value+parts.join("");
+    if(next.length>field.maxLength)throw Error("Draft exceeds 12,000 characters. Select fewer files.");
+    field.value=next;
+    setBuilder(false,true);
+    mode.closest("details").open=false;
+    resizePrompt();field.focus();
+    status("Review your draft and remove secrets before sending it to the AI provider.");
+  }catch(err){status(err.message,true)}
+};
 build.onclick=()=>{setBuilder(build.getAttribute("aria-pressed")!=="true");$("prompt").focus()};
 
 try {draft.value=sessionStorage.getItem("veter-first")||"";sessionStorage.removeItem("veter-first")} catch {}
@@ -40,7 +72,7 @@ async function showWorkspace(){ $("sign-out").hidden=false; $("auth-panel").hidd
  try{sessionStorage.removeItem("veter-first")}catch{}
 }
 try{const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.119.0");db=createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:()=>user.getIdToken(),auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){status("Signed in, but chat storage could not load: "+e.message,true)}await loadThreads();renderWelcome()}
-function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>Choose a starting point, then make it your own.</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">📊 Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">∑ Solve mathematics</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
+function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>Choose a starting point, then make it your own.</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">📊 Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">∑ Solve mathematics</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-code data-prompt="Create a Django task manager with SQLite, CRUD operations and tests.">Code a project</button><button data-code data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
 function renderChart(node,raw){
 const d=JSON.parse(raw);if(!["bar","line"].includes(d.type)||!Array.isArray(d.labels)||!Array.isArray(d.values)||d.labels.length!==d.values.length||!d.values.length||d.values.length>20||!d.values.every(v=>typeof v==="number"&&Number.isFinite(v)))throw Error("Invalid chart");
 const fig=document.createElement("figure");fig.className="ai-chart";const cap=document.createElement("figcaption");cap.textContent=String(d.title||"Data visualization")+" "+String(d.unit||"");fig.append(cap);
@@ -54,11 +86,17 @@ fig.append(svg);const details=document.createElement("details"),summary=document
 }
 function renderContent(node,content){
  node.replaceChildren();
- if(node.closest(".assistant") && appCard(node,String(content)))return;
+ if(node.closest(".assistant")){
+   const project=projectDownload(String(content));
+   if(project)node.append(project);
+   else if(mode.value!=="code" && !/^FILE:/im.test(content) && appCard(node,String(content)))return;
+ }
  String(content??"").split(/(```[\s\S]*?```)/g).forEach(part=>{if(part.startsWith("```")&&part.endsWith("```")){const raw=part.slice(3,-3);if(/^chart\s*\n/i.test(raw)){try{renderChart(node,raw.replace(/^chart\s*\n/i,""));return}catch{}}const pre=document.createElement("pre");const code=document.createElement("code");code.textContent=part.slice(3,-3).replace(/^[\w+#.-]*\r?\n/,"");pre.append(code);const block=document.createElement("div");block.className="ai-code-block";const bar=document.createElement("div");bar.className="ai-code-header";const language=document.createElement("span");language.textContent=raw.match(/^([\w+#.-]+)\r?\n/)?.[1]||"Code";const copy=document.createElement("button");copy.type="button";copy.className="ai-code-copy";copy.textContent="Copy code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);copy.textContent="✓ Copied";setTimeout(()=>copy.textContent="Copy code",1800)}catch{copy.textContent="Copy unavailable"}};bar.append(language,copy);block.append(bar,pre);node.append(block)}else renderFriendlyText(node,part)})}
 function addMessage(role,content){const empty=$("messages").querySelector(".ai-empty");if(empty)empty.remove();const div=document.createElement("article");div.className="ai-message "+role;div.innerHTML='<div class="ai-avatar">'+(role==="user"?"Y":"V")+'</div><div class="ai-message-body"><div class="ai-message-label">'+(role==="user"?"You":"Veter AI")+'</div><div class="ai-message-content"></div></div>';renderContent(div.querySelector(".ai-message-content"),content);if(role==="assistant"){const copy=document.createElement("button");copy.className="ai-copy";copy.textContent="Copy answer";copy.onclick=async()=>{try{await navigator.clipboard.writeText(div.querySelector(".app-card code")?.textContent ?? div.querySelector(".ai-message-content").innerText);copy.textContent="Copied"}catch{copy.textContent="Copy unavailable"}};div.querySelector(".ai-message-body").append(copy)}$("messages").append(div);$("messages").scrollTo({top:$("messages").scrollHeight,behavior:"smooth"});return div}
 async function loadThreads(){try{const threads=await api("/v1/threads");$("thread-list").innerHTML="";let pinned=[];try{pinned=JSON.parse(localStorage.getItem("veter-pinned-"+user.uid)||"[]")}catch{};threads.sort((a,b)=>Number(pinned.includes(b.id))-Number(pinned.includes(a.id)));threads.forEach(t=>{const b=document.createElement("button");b.className="ai-thread"+(t.id===threadId?" active":"");b.textContent=(pinned.includes(t.id)?"◇ ":"")+(t.title||"New conversation");b.title=t.title||"";b.onclick=()=>{if(!busy)openThread(t.id)};const row=document.createElement("div");row.className="ai-thread-row";const rename=document.createElement("button");rename.textContent="⋯";rename.title="Rename conversation";rename.setAttribute("aria-label","Conversation options");rename.setAttribute("aria-haspopup","menu");rename.onclick=e=>{e.stopPropagation();openChatMenu(rename,t)};row.append(b,rename);$("thread-list").append(row)})}catch(e){status(e.message,true)}}
-async function openThread(id){if(busy)return;setBuilder(false);threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");if(threadId!==id)return;rows.forEach(m=>addMessage(m.role,m.content));if($("messages").querySelector(".app-card"))setBuilder(true);await loadThreads()}catch(e){status(e.message,true)}}
+async function openThread(id){if(busy)return;setBuilder(false);threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");if(threadId!==id)return;rows.forEach(m=>addMessage(m.role,m.content));const latest=$("messages").querySelectorAll(".app-card,.code-project");
+const last=latest[latest.length-1];
+if(last)setBuilder(last.classList.contains("app-card"),last.classList.contains("code-project"));await loadThreads()}catch(e){status(e.message,true)}}
 function newChat(){if(busy)return;threadId=null;setBuilder(false);renderWelcome();$("prompt").focus();loadThreads()}
 let pending=null;
 const stop=document.createElement("button");
@@ -66,11 +104,11 @@ stop.type="button";stop.className="ai-send";stop.textContent="■";
 stop.setAttribute("aria-label","Stop waiting for response");stop.hidden=true;
 stop.onclick=()=>pending?.abort();
 $("send").after(stop);
-async function sendMessage(text){if(busy||!text.trim())return;if(!user){status("Please sign in to chat.",true);return}let attachment={};const file=$("ai-file").files[0];if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const building=build.getAttribute("aria-pressed")==="true";const waiting=addMessage("assistant",building?"Building your web app…":"Thinking…");waiting.classList.add("working");try{const result=await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,build_app:building,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);if(building&&!waiting.querySelector(".app-card"))waiting.querySelector(".ai-message-content").prepend("No complete HTML app received. Ask for a smaller version or a complete HTML file. ");status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
+async function sendMessage(text){if(busy||!text.trim())return;if(!user){status("Please sign in to chat.",true);return}let attachment={};const file=$("ai-file").files[0];if(file&&mode.value==="code"){status("Remove the photo/PDF or switch out of Coding mode.",true);return}if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const building=build.getAttribute("aria-pressed")==="true";const waiting=addMessage("assistant",building?"Building your web app…":mode.value==="code"?"Writing code…":"Thinking…");waiting.classList.add("working");try{const result=await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,build_app:building,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);if(building&&!waiting.querySelector(".app-card"))waiting.querySelector(".ai-message-content").prepend("No complete HTML app received. Ask for a smaller version or a complete HTML file. ");status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
 $("sign-out").addEventListener("click",()=>signOut(auth));
 $("sign-in").addEventListener("click",async()=>{try{await signInWithPopup(auth,provider)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,provider);else $("auth-status").textContent=e.message}});
 $("new-chat").addEventListener("click",newChat);$("composer").addEventListener("submit",e=>{e.preventDefault();sendMessage($("prompt").value)});$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("composer").requestSubmit()}});
-$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){setBuilder(b.hasAttribute("data-build"));$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
+$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){setBuilder(b.hasAttribute("data-build"),b.hasAttribute("data-code"));$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
 onAuthStateChanged(auth,async u=>{user=u;$("use-memory").checked=false;if(!u){showAuth();return}try{await showWorkspace()}catch(e){status(e.message,true)}});
 getRedirectResult(auth).catch(e=>$("auth-status").textContent=e.message);
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-app").hidden=false});$("install-app").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install-app").hidden=true}});
