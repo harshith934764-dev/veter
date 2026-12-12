@@ -387,7 +387,7 @@ header,footer,.card,.feature,.game,.ai-sidebar,.ai-composer{background-color:#10
 .v-projects,.v-sports { display:grid; gap:18px; grid-template-columns:repeat(3,1fr); }
 .v-projects a,.v-sports a { position:relative; border:1px solid #22505a; background:#092e38; border-radius:20px; padding:clamp(20px,2.2vw,32px); transition:border-color .2s,background-color .2s; }
 .v-projects a:hover,.v-sports a:hover { border-color:#88f2db; background-color:#103b46; }
-.v-projects a::after { content:"↗"; position:absolute; top:20px; right:24px; color:#a2bebb; font-size:22px; }
+.v-projects a::after { content:""; width:16px; height:16px; background:url(/v-arrow.svg) center/contain no-repeat; position:absolute; top:20px; right:24px; color:#a2bebb; font-size:22px; }
 .v-projects b { display:grid; place-items:center; width:50px; height:50px; border-radius:14px; background:#154c50; color:#83ffe1; font:bold 21px monospace; }
 .v-projects a:nth-child(2) b { background:#423b61;color:#d6bcff;font-size:36px; }
 .v-projects a:last-child b { background:#513044;color:#ff95b6;font-size:34px; }
@@ -422,3 +422,4 @@ html:has(.v-hub),body:has(.v-hub),body:has(.v-hub) .site-header,body:has(.v-hub)
 }
 .v-hub { color:var(--mint); }
 .v-hub a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+.v-arrow { display:inline-block; vertical-align:middle; }

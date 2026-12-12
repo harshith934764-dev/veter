@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import Sports from "@/components/Sports";
 
 export const metadata = { title: "Games — Cricket & Football" };
@@ -9,7 +10,7 @@ export default function GamesPage() {
       <h1>Games<em>.</em></h1>
       <p>Pick a sport and play in your browser. Use touch, a mouse or a keyboard.</p>
       <Sports />
-      <div className="v-heading"><h2>More to play</h2><a href="/games.html">Original arcade ↗</a></div>
+      <div className="v-heading"><h2>More to play</h2><a href="/games.html">Original arcade <ArrowUpRight size={16} className="v-arrow" /></a></div>
       <section className="v-projects">
         <a href="/games/ipl2026/index.html"><small>Cricket</small><h3>IPL 2026</h3><p>Build your XI and lead a season.</p></a>
         <a href="/ipl-super-over-3d.html"><small>Cricket</small><h3>Super Over 3D</h3><p>Step up for the deciding over.</p></a>
