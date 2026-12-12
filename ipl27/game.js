@@ -110,7 +110,7 @@ function tactics(m,i,bat){
 }
 function report(m,i,rem,need,rate,arm,fig){
  let pressure=m.target?Math.min(99,Math.max(1,Math.round(100/(1+Math.exp((need/rem-1.45+(i.w/i.cap)*.75)*2))))):null
- return '<p>CRR '+rate.toFixed(2)+' · '+rem+' balls left · '+(pressure===null?'First innings':'Chase estimate '+pressure+'%')+' · '+arm.name+' stamina '+Math.max(50,100-fig.b*2)+'%</p>'
+ return '<p>CRR '+(i.b?rate.toFixed(2):'—')+' · '+rem+' balls left · '+(pressure===null?'First innings':'Chase estimate '+pressure+'%')+' · '+arm.name+' stamina '+Math.max(50,100-fig.b*2)+'%</p>'
 }
 function watchMatch(mode){
  const previous=s.m
@@ -168,14 +168,14 @@ function live(reuse=false){
  main.innerHTML='<section><small>'+names[m.me]+' vs '+names[m.opp]+'</small><br><span class="coin">◉</span><h2>'+names[m.coin?m.opp:m.me]+' won the toss</h2>'+(m.coin?btn('Continue','toss('+!!rand(2)+')','cta'):btn('Bat first','toss(true)','cta')+' '+btn('Bowl first','toss(false)'))+btn('▶ Autoplay','setWatch(true)')+'</section>';return
  }
  if(m.finished){main.innerHTML='<section><h2>'+(m.practice?'Practice complete':'🏆 '+names[m.win]+' won')+'</h2>'+(m.star?'<p>Player of the match · '+m.star+'</p>':'')+m.done.map(a=>'<p>'+score(a)+'</p>').join('')+go('Continue',m.mode==='Tournament'?'Tournament':'Home','cta')+'</section>'+card(m);return}
- let bat=i.team===m.me,rem=i.limit-i.b,need=m.target-i.r,rate=i.r*6/(i.b||1),arm=squad(bowling())[armIndex(i)],fig=i.bowl[armIndex(i)]
+ let bat=i.team===m.me,rem=i.limit-i.b,need=m.target-i.r,rate=i.b?i.r*6/i.b:0,arm=squad(bowling())[armIndex(i)],fig=i.bowl[armIndex(i)]
  if(m.watching){
   if(!reuse){
    main.innerHTML='<div id="matchTitle"></div><div class="ground"><div class="hud"></div><div class="banner"></div></div>'+watchControls(m)+'<div id="feed"></div><details><summary>Full scorecard</summary><div id="scores"></div></details>'
    move=stadium($('.ground'),false,!s.day,[teams[i.team][2],teams[bowling()][2]],m.venue,s.quality)
   }
   $('#matchTitle').innerHTML='<small>'+(m.paused?'Paused':'Autoplay')+' · '+(m.superOver?'Super Over':m.mode)+' · '+venues[m.venue]+'</small><h3>'+score(i)+' / '+m.len+' ov</h3>'
-  $('.hud').innerHTML=(m.target?'Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+rate.toFixed(2)+' · '+rem+' balls left')+'<br><small>'+i.log.slice(-6).join(' · ')+(i.free?' FREE HIT':'')+'</small>'
+  $('.hud').innerHTML=(m.target?'Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+(i.b?rate.toFixed(2):'—')+' · '+rem+' balls left')+'<br><small>'+i.log.slice(-6).join(' · ')+(i.free?' FREE HIT':'')+'</small>'
   $('.banner').textContent=''
   move(0)
   $('#feed').innerHTML='<section><strong>'+m.note+'</strong><p>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' · ')+'</p>'+arm.name+' '+fig.w+'/'+fig.r+' · Partnership '+i.pair+report(m,i,rem,need,rate,arm,fig)+'</section>'
@@ -184,7 +184,7 @@ function live(reuse=false){
   return
  }
  let auto=!m.practice&&(bat?s.control===2:s.control===1)
- main.innerHTML='<div class="row"><h3>'+score(i)+' / '+m.len+' ov</h3><small>'+venues[m.venue]+' · '+(m.superOver?'Super Over':i.b<Math.ceil(m.len*.3)*6?'Powerplay':m.mode)+'</small></div><div class="ground"><div class="hud">'+(m.target?'Target '+m.target+' · Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+rate.toFixed(2)+' · Projected '+Math.round(rate*m.len))+'<br><small>'+i.log.slice(-6).join('  ·  ')+' '+(i.free?'FREE HIT':'')+'</small></div><div class="banner"></div></div>'+(auto?'':'<div class="track"><div></div></div>')+'<small id="note" aria-live="polite">'+m.note+'</small>'+(auto?btn('Simulate over','simulate()','cta'):gamePad(bat))+'<div class="row tools">'+tactics(m,i,bat)+btn('▶ Autoplay','setWatch(true)')+btn('Camera','angle=(angle+1)%3')+(lastReplay?btn('Replay','replay()'):'')+go('Save & exit','Home')+'</div><section>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' &nbsp; · &nbsp; ')+'<br>'+arm.name+' '+fig.w+'/'+fig.r+' ('+overs(fig.b)+') · Partnership '+i.pair+' · Extras '+i.x+report(m,i,rem,need,rate,arm,fig)+'</section><details><summary>Full scorecard</summary>'+card(m)+'</details>'
+ main.innerHTML='<div class="row"><h3>'+score(i)+' / '+m.len+' ov</h3><small>'+venues[m.venue]+' · '+(m.superOver?'Super Over':i.b<Math.ceil(m.len*.3)*6?'Powerplay':m.mode)+'</small></div><div class="ground"><div class="hud">'+(m.target?'Target '+m.target+' · Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+(i.b?rate.toFixed(2):'—')+' · Projected '+(i.b?Math.round(rate*m.len):'—'))+'<br><small>'+i.log.slice(-6).join('  ·  ')+' '+(i.free?'FREE HIT':'')+'</small></div><div class="banner"></div></div>'+(auto?'':'<div class="track"><div></div></div>')+'<small id="note" aria-live="polite">'+m.note+'</small>'+(auto?btn('Simulate over','simulate()','cta'):gamePad(bat))+'<div class="row tools">'+tactics(m,i,bat)+btn('▶ Autoplay','setWatch(true)')+btn('Camera','angle=(angle+1)%3')+(lastReplay?btn('Replay','replay()'):'')+go('Save & exit','Home')+'</div><section>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' &nbsp; · &nbsp; ')+'<br>'+arm.name+' '+fig.w+'/'+fig.r+' ('+overs(fig.b)+') · Partnership '+i.pair+' · Extras '+i.x+report(m,i,rem,need,rate,arm,fig)+'</section><details><summary>Full scorecard</summary>'+card(m)+'</details>'
  move=stadium($('.ground'),false,!s.day,[teams[i.team][2],teams[bowling()][2]],m.venue,s.quality)
  $('.ground').onclick=e=>!e.target.closest('button')&&$('#act')&&action()
 }
@@ -279,8 +279,8 @@ function resolveBall(p){
    $('#cue').textContent='Stop or risk an extra run on the pitch.'
    $('.banner').innerHTML=btn('Stop at '+e.runs,'finishRun(false)')+' '+btn('Run +1','finishRun(true)','cta')
    $('.banner').style.pointerEvents='auto'
-   window.finishRun=risk=>{if(risk){if(rand(4)===0)e={out:'Run out'};else e.runs++}commit(e,label+' · '+shots[stroke]);show('Live')}
-  }else{commit(e,label+' · '+shots[stroke]);show('Live')}
+   window.finishRun=risk=>{if(risk){if(rand(4)===0)e={out:'Run out'};else e.runs++}commit(e,label+' · '+(bat?shots[stroke]:balls[type]));show('Live')}
+  }else{commit(e,label+' · '+(bat?shots[stroke]:balls[type]));show('Live')}
  })
 }
 function animateShot(r,speed,end){
