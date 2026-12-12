@@ -75,3 +75,18 @@ body.social-page #social-app .social-sidebar{background:var(--panel)!important;g
  .social-nav .social-nav-links{display:none}
  #join>p{margin:10px 0 16px}
 }
+body.social-page :is(h1,h2,h3,button,summary){text-transform:none!important;text-shadow:none!important}
+body.social-page button{box-shadow:none!important;transform:none!important}
+#social-safety-public,#social-safety-public :is(summary,p){color:var(--dim)!important}
+#join h1,.scene-bottom h2{letter-spacing:-.045em!important}
+#join .google-auth :is(.google-mark,.auth-arrow){color:#103e33!important}
+#join .auth-button{letter-spacing:0!important}
+body.social-page #shorts .scene-bottom button,body.social-page #view-shorts .reel-nav button{
+ display:grid!important;place-items:center;padding:0!important;min-width:44px;min-height:44px;
+ font:600 20px/1 system-ui!important;background:#101627bd!important;border:1px solid #ffffff69!important;
+ color:#fff!important;border-radius:50%!important
+}
+body.social-page #shorts .scene-bottom button:hover,body.social-page #view-shorts .reel-nav button:hover{background:#23425b!important}
+#social-app .social-main button:not(.social-primary):not(.social-tab){border-radius:12px!important}
+#social-app .social-main button:disabled{opacity:.56}
+#social-app .social-sidebar .social-tab{letter-spacing:0!important}
