@@ -12,6 +12,21 @@ async function token(){if(!user)throw new Error("Please sign in first.");return 
 async function api(path,options={}){const t=await token();const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+t,...options.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||"Veter AI request failed.");return data}
 function showAuth(){ $("sign-out").hidden=true; $("auth-panel").hidden=false;$("workspace").hidden=true;$("composer-wrap").hidden=true;$("user-label").textContent="Not signed in"}
 const draft=$("draft");
+const build=$("build-app");
+function setBuilder(active){
+  build.setAttribute("aria-pressed",String(active));
+  build.textContent=active?"✓ Build app":"Build app";
+  $("build-hint").hidden=!active;
+  $("prompt").placeholder=active?"Describe your app or request a change…":"Ask VETER anything…";
+  draft.placeholder=active?"Try an expense tracker with categories and monthly totals…":"Ask about code, maths or a new idea…";
+  if(active) $("ai-mode").value="standard";
+  $("ai-mode").disabled=active;
+  $("use-memory").disabled=active;
+  if(active) $("use-memory").checked=false;
+}
+setBuilder(location.hash==="#build");
+build.onclick=()=>{setBuilder(build.getAttribute("aria-pressed")!=="true");$("prompt").focus()};
+
 try {draft.value=sessionStorage.getItem("veter-first")||"";sessionStorage.removeItem("veter-first")} catch {}
 $("sign-in").addEventListener("click",()=>{try{sessionStorage.setItem("veter-first",draft.value)}catch{}},true);
 function resizePrompt(){
@@ -25,7 +40,7 @@ async function showWorkspace(){ $("sign-out").hidden=false; $("auth-panel").hidd
  try{sessionStorage.removeItem("veter-first")}catch{}
 }
 try{const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.119.0");db=createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:()=>user.getIdToken(),auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){status("Signed in, but chat storage could not load: "+e.message,true)}await loadThreads();renderWelcome()}
-function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>Choose a starting point, then make it your own.</p><div class="ai-suggestions"><button data-prompt="Help me build a Python project">Build a project</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">📊 Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">∑ Solve mathematics</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
+function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>Choose a starting point, then make it your own.</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">📊 Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">∑ Solve mathematics</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
 function renderChart(node,raw){
 const d=JSON.parse(raw);if(!["bar","line"].includes(d.type)||!Array.isArray(d.labels)||!Array.isArray(d.values)||d.labels.length!==d.values.length||!d.values.length||d.values.length>20||!d.values.every(v=>typeof v==="number"&&Number.isFinite(v)))throw Error("Invalid chart");
 const fig=document.createElement("figure");fig.className="ai-chart";const cap=document.createElement("figcaption");cap.textContent=String(d.title||"Data visualization")+" "+String(d.unit||"");fig.append(cap);
@@ -37,22 +52,25 @@ if(d.type==="line")el("polyline",{points:vals.map((v,i)=>x(i)+","+y(v)).join(" "
 vals.forEach((v,i)=>{if(d.type==="bar")el("rect",{x:x(i)-step*.32,y:Math.min(y(0),y(v)),width:step*.64,height:Math.abs(y(v)-y(0)),fill:"#39ff14",rx:3});else el("circle",{cx:x(i),cy:y(v),r:4,fill:"#39ff14"});el("text",{x:x(i),y:270,"text-anchor":"end",transform:"rotate(-35 "+x(i)+" 270)",fill:"#e4f5df","font-size":11},String(d.labels[i]).slice(0,18))});
 fig.append(svg);const details=document.createElement("details"),summary=document.createElement("summary");summary.textContent="View chart data";details.append(summary);const table=document.createElement("table");d.labels.forEach((label,i)=>{const tr=table.insertRow();tr.insertCell().textContent=String(label);tr.insertCell().textContent=String(d.values[i])+" "+String(d.unit||"")});details.append(table);fig.append(details);node.append(fig);
 }
-function renderContent(node,content){node.replaceChildren();String(content??"").split(/(```[\s\S]*?```)/g).forEach(part=>{if(part.startsWith("```")&&part.endsWith("```")){const raw=part.slice(3,-3);if(/^chart\s*\n/i.test(raw)){try{renderChart(node,raw.replace(/^chart\s*\n/i,""));return}catch{}}const pre=document.createElement("pre");const code=document.createElement("code");code.textContent=part.slice(3,-3).replace(/^[\w+#.-]*\r?\n/,"");pre.append(code);const block=document.createElement("div");block.className="ai-code-block";const bar=document.createElement("div");bar.className="ai-code-header";const language=document.createElement("span");language.textContent=raw.match(/^([\w+#.-]+)\r?\n/)?.[1]||"Code";const copy=document.createElement("button");copy.type="button";copy.className="ai-code-copy";copy.textContent="Copy code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);copy.textContent="✓ Copied";setTimeout(()=>copy.textContent="Copy code",1800)}catch{copy.textContent="Copy unavailable"}};bar.append(language,copy);block.append(bar,pre);node.append(block)}else renderFriendlyText(node,part)})}
-function addMessage(role,content){const empty=$("messages").querySelector(".ai-empty");if(empty)empty.remove();const div=document.createElement("article");div.className="ai-message "+role;div.innerHTML='<div class="ai-avatar">'+(role==="user"?"Y":"V")+'</div><div class="ai-message-body"><div class="ai-message-label">'+(role==="user"?"You":"Veter AI")+'</div><div class="ai-message-content"></div></div>';renderContent(div.querySelector(".ai-message-content"),content);if(role==="assistant"){const copy=document.createElement("button");copy.className="ai-copy";copy.textContent="Copy answer";copy.onclick=async()=>{try{await navigator.clipboard.writeText(div.querySelector(".ai-message-content").innerText);copy.textContent="Copied"}catch{copy.textContent="Copy unavailable"}};div.querySelector(".ai-message-body").append(copy)}$("messages").append(div);$("messages").scrollTo({top:$("messages").scrollHeight,behavior:"smooth"});return div}
+function renderContent(node,content){
+ node.replaceChildren();
+ if(node.closest(".assistant") && appCard(node,String(content)))return;
+ String(content??"").split(/(```[\s\S]*?```)/g).forEach(part=>{if(part.startsWith("```")&&part.endsWith("```")){const raw=part.slice(3,-3);if(/^chart\s*\n/i.test(raw)){try{renderChart(node,raw.replace(/^chart\s*\n/i,""));return}catch{}}const pre=document.createElement("pre");const code=document.createElement("code");code.textContent=part.slice(3,-3).replace(/^[\w+#.-]*\r?\n/,"");pre.append(code);const block=document.createElement("div");block.className="ai-code-block";const bar=document.createElement("div");bar.className="ai-code-header";const language=document.createElement("span");language.textContent=raw.match(/^([\w+#.-]+)\r?\n/)?.[1]||"Code";const copy=document.createElement("button");copy.type="button";copy.className="ai-code-copy";copy.textContent="Copy code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);copy.textContent="✓ Copied";setTimeout(()=>copy.textContent="Copy code",1800)}catch{copy.textContent="Copy unavailable"}};bar.append(language,copy);block.append(bar,pre);node.append(block)}else renderFriendlyText(node,part)})}
+function addMessage(role,content){const empty=$("messages").querySelector(".ai-empty");if(empty)empty.remove();const div=document.createElement("article");div.className="ai-message "+role;div.innerHTML='<div class="ai-avatar">'+(role==="user"?"Y":"V")+'</div><div class="ai-message-body"><div class="ai-message-label">'+(role==="user"?"You":"Veter AI")+'</div><div class="ai-message-content"></div></div>';renderContent(div.querySelector(".ai-message-content"),content);if(role==="assistant"){const copy=document.createElement("button");copy.className="ai-copy";copy.textContent="Copy answer";copy.onclick=async()=>{try{await navigator.clipboard.writeText(div.querySelector(".app-card code")?.textContent ?? div.querySelector(".ai-message-content").innerText);copy.textContent="Copied"}catch{copy.textContent="Copy unavailable"}};div.querySelector(".ai-message-body").append(copy)}$("messages").append(div);$("messages").scrollTo({top:$("messages").scrollHeight,behavior:"smooth"});return div}
 async function loadThreads(){try{const threads=await api("/v1/threads");$("thread-list").innerHTML="";let pinned=[];try{pinned=JSON.parse(localStorage.getItem("veter-pinned-"+user.uid)||"[]")}catch{};threads.sort((a,b)=>Number(pinned.includes(b.id))-Number(pinned.includes(a.id)));threads.forEach(t=>{const b=document.createElement("button");b.className="ai-thread"+(t.id===threadId?" active":"");b.textContent=(pinned.includes(t.id)?"◇ ":"")+(t.title||"New conversation");b.title=t.title||"";b.onclick=()=>{if(!busy)openThread(t.id)};const row=document.createElement("div");row.className="ai-thread-row";const rename=document.createElement("button");rename.textContent="⋯";rename.title="Rename conversation";rename.setAttribute("aria-label","Conversation options");rename.setAttribute("aria-haspopup","menu");rename.onclick=e=>{e.stopPropagation();openChatMenu(rename,t)};row.append(b,rename);$("thread-list").append(row)})}catch(e){status(e.message,true)}}
-async function openThread(id){threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");rows.forEach(m=>addMessage(m.role,m.content));await loadThreads()}catch(e){status(e.message,true)}}
-function newChat(){if(busy)return;threadId=null;renderWelcome();$("prompt").focus();loadThreads()}
+async function openThread(id){if(busy)return;setBuilder(false);threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");if(threadId!==id)return;rows.forEach(m=>addMessage(m.role,m.content));if($("messages").querySelector(".app-card"))setBuilder(true);await loadThreads()}catch(e){status(e.message,true)}}
+function newChat(){if(busy)return;threadId=null;setBuilder(false);renderWelcome();$("prompt").focus();loadThreads()}
 let pending=null;
 const stop=document.createElement("button");
 stop.type="button";stop.className="ai-send";stop.textContent="■";
 stop.setAttribute("aria-label","Stop waiting for response");stop.hidden=true;
 stop.onclick=()=>pending?.abort();
 $("send").after(stop);
-async function sendMessage(text){if(busy||!text.trim())return;if(!user){status("Please sign in to chat.",true);return}let attachment={};const file=$("ai-file").files[0];if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const waiting=addMessage("assistant","Thinking…");waiting.classList.add("working");try{const result=await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
+async function sendMessage(text){if(busy||!text.trim())return;if(!user){status("Please sign in to chat.",true);return}let attachment={};const file=$("ai-file").files[0];if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const building=build.getAttribute("aria-pressed")==="true";const waiting=addMessage("assistant",building?"Building your web app…":"Thinking…");waiting.classList.add("working");try{const result=await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,build_app:building,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);if(building&&!waiting.querySelector(".app-card"))waiting.querySelector(".ai-message-content").prepend("No complete HTML app received. Ask for a smaller version or a complete HTML file. ");status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
 $("sign-out").addEventListener("click",()=>signOut(auth));
 $("sign-in").addEventListener("click",async()=>{try{await signInWithPopup(auth,provider)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,provider);else $("auth-status").textContent=e.message}});
 $("new-chat").addEventListener("click",newChat);$("composer").addEventListener("submit",e=>{e.preventDefault();sendMessage($("prompt").value)});$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("composer").requestSubmit()}});
-$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
+$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){setBuilder(b.hasAttribute("data-build"));$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
 onAuthStateChanged(auth,async u=>{user=u;$("use-memory").checked=false;if(!u){showAuth();return}try{await showWorkspace()}catch(e){status(e.message,true)}});
 getRedirectResult(auth).catch(e=>$("auth-status").textContent=e.message);
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-app").hidden=false});$("install-app").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install-app").hidden=true}});
@@ -102,3 +120,53 @@ const themeButton=document.getElementById("theme-toggle");
 function syncTheme(){const light=document.documentElement.dataset.theme==="light";themeButton.textContent=light?"☾ Dark":"☀ Light";themeButton.setAttribute("aria-label",light?"Switch to dark theme":"Switch to light theme")}
 if(themeButton){syncTheme();themeButton.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;try{localStorage.setItem("veter-theme",next)}catch{}syncTheme()})}
 
+
+function appCard(node, reply) {
+  const match = /(?:^```(?:html)?[ \t]*\r?\n|^)(\s*(?:<!doctype html>\s*)?<html\b[\s\S]*?<\/html>)[ \t]*(?:\r?\n```)?/im.exec(reply);
+  if (!match) return false;
+  const source = match[1].trim();
+  const card = document.createElement("section");
+  card.className = "app-card";
+  card.innerHTML = '<strong>Web app</strong><small>Preview data resets on close. Review the code before opening a download.</small><div><button type="button">Run preview</button><button type="button">Download HTML</button><button type="button">Revise</button></div><details><summary>View source</summary><button type="button">Copy HTML</button><pre><code></code></pre></details>';
+  const [run,download,revise,copy] = card.querySelectorAll("button");
+  card.querySelector("code").textContent = source;
+  const title = source.match(/<title>([^<]{1,80})<\/title>/i)?.[1];
+  if (title) card.querySelector("strong").textContent = title;
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(source); copy.textContent="Copied" }
+    catch { copy.textContent="Select source to copy" }
+  };
+  revise.onclick = () => { setBuilder(true); $("prompt").focus(); };
+  download.onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([source],{type:"text/html;charset=utf-8"}));
+    link.download = "veter-app.html";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+  run.onclick = () => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "app-preview";
+    dialog.innerHTML = '<div><strong>App preview</strong><button>Restart</button><button>Close</button></div>';
+    const frame = document.createElement("iframe");
+    frame.title = "Generated app preview";
+    frame.sandbox = "allow-scripts";
+    frame.referrerPolicy = "no-referrer";
+    const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; form-action 'none'; base-uri 'none'";
+    const restart = () => {
+      frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${policy}">` + source.replace(/^<!doctype html>/i,"");
+    };
+    const [reset,close] = dialog.querySelectorAll("button");
+    reset.onclick = restart;
+    close.onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    restart();
+    dialog.append(frame);
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  renderFriendlyText(node,reply.slice(0,match.index));
+  node.append(card);
+  renderFriendlyText(node,reply.slice(match.index+match[0].length));
+  return true;
+}

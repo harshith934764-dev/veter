@@ -21,7 +21,10 @@ export default function Ask(){
       <div><span>Review in chat · Sign-in required</span><button>Open chat <ArrowRight size={16}/></button></div>
     </form>
     <div className="ideas">
-      <button onClick={()=>pick("Help me build a Python expense tracker. Start with a simple version.")}><Code2/>Write code</button>
+      <button onClick={()=>{
+        try { sessionStorage.setItem("veter-first",field.current?.value.trim() || "") } catch { return window.alert("Enable browser storage to transfer your draft.") }
+        location.assign("/veter-ai.html#build")
+      }}><Code2/>Build an app</button>
       <button onClick={()=>pick("Explain SQL joins using a small example and quiz me afterwards.")}><GraduationCap/>Learn SQL</button>
       <button onClick={()=>pick("Suggest three original ideas for a weekend web project.")}><Lightbulb/>Brainstorm</button>
     </div>
