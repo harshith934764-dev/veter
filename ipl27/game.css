@@ -17,3 +17,55 @@ table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:le
 @keyframes spin{to{transform:rotateY(360deg)}}@keyframes fade{from{opacity:0;transform:translateY(5px)}}.hide nav{display:none}
 @media(max-width:780px){nav{display:none}.hide nav{display:block;position:absolute;z-index:5;background:var(--base);width:100%;columns:2}main{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card,article,section{padding:12px}.card b{font-size:17px}header i{display:none}button,select,input{padding:10px;font-size:13px}.hero{min-height:330px}.row{gap:6px}.hud{font-size:12px}.card small{letter-spacing:.6px}}
 .watch{margin:12px 0}.watch label{display:flex;align-items:center}.watch button,.watch select{min-height:44px}#feed strong{display:block;margin-bottom:8px}
+/* Match controls */
+.console{--tone:#c1fb55;--edge:#779936;--key:#14222f;padding:12px 16px;border-radius:20px;background:linear-gradient(125deg,#142232,#080e1d);border:1px solid #879cc144;color:#fff;margin:5px 0 12px;box-shadow:0 10px 30px #0002}
+.bowling{--tone:#68e3ff;--edge:#217d9e}
+.padhead,.deck,.targets,.target,.trigger,.compass,.delivery{display:grid;align-items:center;gap:7px}
+.padhead{display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.padhead strong{color:var(--tone);letter-spacing:2px;text-transform:uppercase;font-size:11px}
+.deck{grid-template-columns:minmax(0,1fr) 26%;gap:15px}
+.compass,.delivery{grid-template-columns:repeat(3,minmax(0,1fr))}
+.delivery{grid-template-columns:repeat(4,minmax(0,1fr))}
+.console button,.banner button{touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+.console button{background:linear-gradient(#27384b,#172337);color:#edf4ff;border:1px solid #52637a;border-bottom:3px solid #0a1020;box-shadow:0 2px 3px #0004;min-height:46px;line-height:1.1;padding:5px;font-size:14px;border-radius:12px}
+.console button b{color:var(--tone);font-size:19px;vertical-align:middle;margin-right:6px}
+.console button:hover{border-color:var(--tone)}
+.console button:active{transform:translateY(2px)}
+.console button[aria-pressed=true],.console #act{color:#061721;background:linear-gradient(155deg,#ffffffec -75%,var(--tone) 65%);border-color:var(--tone);border-bottom-color:var(--edge)}
+.console button[aria-pressed=true] b{color:inherit}
+.trigger{justify-items:center}
+.trigger [data-pad]{width:85%;text-transform:uppercase}
+#act{border-radius:50%;width:min(100%,116px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 0 4px #06121e,0 0 0 5px var(--edge),0 0 28px #76dfba33;font-weight:900;text-transform:uppercase;border-bottom-width:5px}
+#act svg{width:34%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#act.ready{background:#ffcf55;border-color:#ffe191;border-bottom-color:#ba7623}
+#cue{margin-top:9px;text-align:center;font-size:13px;color:#c7d6e8}
+.targets{grid-template-columns:1fr 1fr;margin-top:10px}
+.target{grid-template-columns:auto repeat(3,1fr)}
+.target small{color:var(--tone)}
+.target button{font-size:12px}
+.tools{margin-bottom:12px}
+#note{display:block;letter-spacing:.4px;min-height:18px}
+main:has(.console) .ground{height:clamp(210px,39svh,540px)}
+main:has(.console) .track{margin:9px 0}
+@media(max-width:950px){
+.console{padding:10px}.target{grid-template-columns:repeat(3,minmax(0,1fr))}.target small{grid-column:1/-1}
+.delivery{grid-template-columns:repeat(3,minmax(0,1fr))}.delivery button:last-child{grid-column:span 2}
+.console button{font-size:12px;padding:4px 2px}
+.compass button b{display:block;margin:0;line-height:18px}
+}
+@media(max-width:580px){
+.console{padding:9px 7px}.console button{font-size:clamp(10px,2.95vw,13px);border-radius:10px}.deck{gap:10px;grid-template-columns:minmax(0,1fr) 26%}
+.compass,.delivery,.target{gap:4px}.padhead{margin:0 3px 6px}
+.trigger{gap:13px;padding-right:4px}.trigger [data-pad]{width:100%}.delivery button{min-height:44px}
+#cue{font-size:12px}main:has(.console) .ground{height:clamp(180px,30svh,310px)}
+main:has(.console) h3{margin:0}.targets{margin-top:6px;gap:9px}
+}
+@media(max-height:520px) and (orientation:landscape){
+body:has(.console) header{padding:3px 10px}
+main:has(.console){display:grid;grid-template-columns:1.1fr 1fr;gap:6px;align-content:start}
+main:has(.console)>*{grid-column:1/-1;min-width:0}
+main:has(.console) .ground{grid-column:1;grid-row:2;height:100%}
+main:has(.console) .console{grid-column:2;grid-row:2;margin:0}
+main:has(.console) .track{grid-row:3}
+.console button{min-height:36px}.console .target button{min-height:34px}
+}

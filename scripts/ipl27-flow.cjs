@@ -6,7 +6,7 @@ function boot(width){
  let clock=0,id=0
  function schedule(cb,ms){queue.set(++id,()=>cb(clock+=ms));return id}
  function step(){const [k,f]=queue.entries().next().value;queue.delete(k);f()}
- const sandbox={innerWidth:width,structuredClone,alert:m=>{throw Error(m)},confirm:()=>true,assert,console,performance:{now:()=>clock},step,queued:()=>queue.size,setTimeout:schedule,requestAnimationFrame:cb=>schedule(cb,200),clearTimeout:k=>queue.delete(k),cancelAnimationFrame:k=>queue.delete(k),stopScene(){},stadium(){return ()=>{}},document:{querySelector(k){return elements[k]??={value:k==='#pro'?'Amit':18}},body:{classList:{toggle(){},remove(){}}}},localStorage:{setItem(k,v){snapshot=v},getItem(){return snapshot||null}}}
+ const sandbox={innerWidth:width,structuredClone,alert:m=>{throw Error(m)},confirm:()=>true,assert,console,performance:{now:()=>clock},step,queued:()=>queue.size,setTimeout:schedule,requestAnimationFrame:cb=>schedule(cb,200),clearTimeout:k=>queue.delete(k),cancelAnimationFrame:k=>queue.delete(k),stopScene(){},stadium(){return ()=>{}},document:{querySelectorAll(){return []},querySelector(k){return elements[k]??={classList:{add(){}},style:{},value:k==='#pro'?'Amit':18}},body:{classList:{toggle(){},remove(){}}}},localStorage:{setItem(k,v){snapshot=v},getItem(){return snapshot||null}}}
  vm.createContext(sandbox)
  for(let file of ['rules','game','club'])vm.runInContext(fs.readFileSync('ipl27/'+file+'.js','utf8'),sandbox)
  return code=>vm.runInContext(code,sandbox)
@@ -58,4 +58,25 @@ for(const speed of [0,1,2,3]){
  assert(s.m.finished);assert.equal(queued(),0)
 }
 console.log('Autoplay, interruption, speed and resume checks passed')
+`)
+boot(390)(`
+s.m=null;s.diff=1
+drill(true)
+assert.equal(s.m.i.team,s.me)
+assert.equal((main.innerHTML.match(/data-pad="shot"/g)||[]).length,10)
+action();step();step();step()
+pickKey({dataset:{pad:'shot'}},6)
+assert.equal(shot,6);assert(flight.lock)
+drill(false)
+assert.equal(s.m.i.team,s.opp)
+assert.equal((main.innerHTML.match(/data-pad="delivery"/g)||[]).length,11)
+pickKey({dataset:{pad:'delivery'}},4)
+pickKey({dataset:{pad:'field'}},2)
+pickKey({dataset:{pad:'line'}},2)
+action()
+assert.equal(flight.type,4);assert.equal(field,2);assert.equal(line,2)
+step();step();step();action()
+while(queued())step()
+assert.equal(s.m.i.log.length,1)
+console.log('Touch shot and bowling checks passed')
 `)
