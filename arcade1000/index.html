@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arcade 1000 · VETER Games</title>
+<meta name="theme-color" content="#0b0d14">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d14;color:#f7f8ff;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}button,input,select{font:inherit;color:inherit;border:1px solid #333949;background:#1a1e2a;padding:11px 17px;border-radius:12px;min-height:44px;min-width:0}button,select{cursor:pointer}button:hover,a:hover{filter:brightness(1.18)}button:active{transform:scale(.98)}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #99ffcb;outline-offset:3px}h1,h2,h3,p{margin:0}header,main{max-width:1230px;margin:auto;padding:0 4%}header,.row,nav,.controls,.stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{height:76px;justify-content:space-between;border-bottom:1px solid #262c38}header b{font-size:21px;letter-spacing:-1px}header span,em{color:#92f9c4;font-style:normal}small,.kicker{color:#aab3c7;font-size:13px}.kicker{letter-spacing:.15em;font-size:11px;font-weight:800}header a:last-child{color:#c6ccda;font-size:14px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center;padding:42px 0}.hero h1{font-size:clamp(44px,6.4vw,88px);line-height:1;letter-spacing:-.075em;margin:8px 0 16px}.hero p{color:#b4bed3;max-width:455px;margin-bottom:23px}.primary{font-weight:750;color:#06251f;background:#92f9c4;border-color:transparent}.feature{position:relative;border-radius:24px;overflow:hidden;isolation:isolate;display:flex;align-items:end;min-height:276px}.feature svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.feature:before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 28%,#060b2180 62%,#080816de);z-index:-1}.feature div{padding:24px;flex:1}.feature b{display:block;font-size:26px;letter-spacing:-1px}.feature .kicker{color:white}.feature i{margin:22px;border-radius:50%;width:50px;line-height:50px;text-align:center;background:white;color:#151728;font-style:normal}
+nav{margin-bottom:15px}nav input{flex:1;min-width:160px}nav select{max-width:100%}.filters{display:flex;overflow-x:auto;gap:8px;padding:5px 0 15px;scrollbar-width:thin}.filters button{font-size:14px;white-space:nowrap;min-height:38px;padding:7px 14px;border-radius:30px}.chosen{background:#ecedff;color:#171b30}.split{justify-content:space-between}.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:18px 0 30px}.tile{border:1px solid #242936;background:#121620;border-radius:17px;overflow:hidden;position:relative;min-width:0;transition:transform .16s}.tile:hover{transform:translateY(-3px)}.tile svg{display:block;width:100%;aspect-ratio:1.75}.tile .desc{padding:14px}.tile h3{font-size:18px;line-height:1.15;letter-spacing:-.55px;margin:5px 0}.tile p{color:#aeb8cd;font-size:13px}.star{position:absolute;right:8px;top:8px;padding:0;width:42px;min-height:42px;border-radius:50%;background:#070b1ac7;color:#ffdc75;font-size:23px;border:none}.pages{justify-content:center;padding-bottom:60px}button:disabled{opacity:.42;cursor:default}
+[hidden]{display:none!important}#play{max-width:990px;padding:24px 4%;margin:auto}.arena{display:grid;grid-template-columns:1fr minmax(0,1.45fr);gap:34px;margin-top:22px;align-items:center}.info h2{font-size:clamp(26px,3.2vw,42px);letter-spacing:-.05em;line-height:1.09;margin:8px 0 18px}.info p{color:#b9c3d8;margin:10px 0}.info strong{color:#9bf5cf}.stats{justify-content:space-between;padding:8px 0 12px;gap:6px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}.surface{position:relative;max-width:min(100%,65dvh);margin:auto}canvas{width:100%;display:block;border-radius:20px;touch-action:none;outline:1px solid #354058}.cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0b1022bf;border-radius:20px;backdrop-filter:blur(5px);padding:15px}.cover b{font-size:26px;letter-spacing:-1px}.cover p{margin:6px 0 16px;font-size:15px}.controls{justify-content:center;margin-top:12px;gap:8px}.controls button{padding:9px 12px;font-size:14px}.status{text-align:center;font-size:14px;color:#aeb8cd;margin-top:10px;min-height:22px}.tag{color:#ffda75}.level{max-width:500px;margin:auto;width:100%}#play .row button{font-size:14px;padding:8px 12px}
+@media(max-width:940px){.shelf{grid-template-columns:repeat(3,1fr)}.arena{gap:18px}.hero{gap:18px}.feature{min-height:245px}}
+@media(max-width:700px){header{height:55px}.hero{display:block;padding:24px 0}.hero p{font-size:14px;margin-bottom:16px}.feature{margin-top:18px;min-height:155px}.feature div{padding:15px}.feature b{font-size:20px}.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile .desc{padding:10px}.tile h3{font-size:16px}.tile p{font-size:12px}.star{width:36px;min-height:36px;font-size:20px}nav{gap:7px}nav input{flex-basis:100%}nav select{flex:1;font-size:14px;padding:10px}.arena{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:12px}.info p{margin:4px 0;font-size:14px}.info h2{margin:2px 0 6px;font-size:27px}.info small{font-size:12px}#play{padding-top:10px}.controls{margin:8px 0}.row{gap:7px}#play .row button{padding:6px 9px}body.playing header{display:none}.surface{max-width:min(100%,57dvh)}}
+@media(max-height:500px) and (orientation:landscape){.arena{display:grid;grid-template-columns:1fr 1fr}.surface{max-width:64dvh}.info p{font-size:13px}.info h2{font-size:25px}body.playing header{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><a href="/"><b>VETER<span>.</span></b> &nbsp; / &nbsp; Games</a><a href="/play.html">Sports &amp; more ↗</a></header>
+<main id="browse">
+<section class="hero"><div><div class="kicker">VETER ORIGINALS &nbsp; / &nbsp; MINI-GAMES</div><h1>Arcade <em>1000</em></h1><p>10 game families × 10 rules × 10 missions. Pick a challenge and beat your personal best.</p><div class="row"><button id="random" class="primary">▶ Surprise me</button><button id="continue" hidden>Resume last</button></div></div><a class="feature" id="feature"></a></section>
+<nav><input id="search" type="search" aria-label="Find games" placeholder="Search names, rules or game #…"><select id="mission" aria-label="Mission"><option value="">All missions</option></select><select id="list" aria-label="Collection"><option value="all">All games</option><option value="saved">★ Favourites</option><option value="new">Unplayed</option><option value="won">Completed</option></select></nav>
+<div id="genres" class="filters"></div>
+<div class="row split"><small id="count" role="status"></small><small id="progress"></small></div>
+<section id="shelf" class="shelf"></section>
+<div class="row pages"><button id="prev">← Previous</button><small id="page"></small><button id="next">Next →</button></div>
+</main>
+<main id="play" hidden>
+<div class="row split"><button id="back">← Library</button><div class="row"><button id="favorite">☆ Save</button><button id="audio">Sound off</button><button id="other">Random ↗</button></div></div>
+<section class="arena">
+<div class="info"><small id="category"></small><h2 id="name"></h2><p id="rule"></p><p id="how"></p><p id="goal"></p><small id="best"></small></div>
+<div class="level">
+<div class="stats"><span id="meter"></span><span class="tag" id="timer"></span><span id="score"></span></div>
+<div class="surface"><canvas width="960" height="960" id="game" tabindex="0" aria-label="Game board"></canvas><div class="cover" id="cover"><b id="result"></b><p id="caption"></p><button class="primary" id="start">Play</button><button style="margin-top:8px" id="fresh" hidden>Next challenge →</button></div></div>
+<div class="controls"><button id="special" class="primary" hidden></button><button id="undo" hidden>Undo</button><button id="pause">Pause</button><button id="restart">Restart</button></div>
+<div class="status" id="status" role="status"></div>
+</div>
+</section>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
