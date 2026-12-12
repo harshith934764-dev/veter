@@ -19,6 +19,8 @@ MODEL_TOKEN = os.getenv("VETER_MODEL_TOKEN", "")
 CHAT_API_BASE = os.getenv("VETER_CHAT_API_BASE", "").rstrip("/")
 CHAT_API_KEY = os.getenv("VETER_CHAT_API_KEY", "")
 CHAT_MODEL = os.getenv("VETER_CHAT_MODEL", "llama-3.3-70b-versatile")
+if "openrouter.ai" in CHAT_API_BASE and "/" not in CHAT_MODEL:
+    CHAT_MODEL = "openrouter/free"
 ALLOWED_ORIGINS = [
     item.strip()
     for item in os.getenv(
@@ -160,6 +162,7 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
             detail="VETER AI is online, but its AI provider is not connected. Configure the AI provider in Render Environment.",
         )
 
+    selected_model = CHAT_MODEL if direct_api else MODEL_NAME
     thread_id = payload.thread_id
     if thread_id:
         try:
@@ -180,7 +183,7 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
     else:
         created = await supabase_request(
             "POST", "/rest/v1/ai_threads", credentials.credentials,
-            json_body={"owner_uid": user["uid"], "title": payload.content[:120], "model": payload.model},
+            json_body={"owner_uid": user["uid"], "title": payload.content[:120], "model": selected_model},
         )
         if not created:
             raise HTTPException(status_code=502, detail="Could not create your conversation.")
@@ -201,6 +204,7 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
                         "messages": [{"role": "system", "content": "You are VETER AI, a helpful assistant created for the VETER technology ecosystem. Be accurate, explain clearly, and help with programming, learning and building projects. Never claim to have executed code unless a tool actually did so."}] + history[-20:],
                         "stream": False,
                         "temperature": 0.5,
+                        "max_tokens": 2048,
                     },
                 )
                 response.raise_for_status()
@@ -217,8 +221,11 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
                 answer = result.get("message", {}).get("content", "").strip()
         if not answer:
             raise ValueError("The VETER model returned an empty response.")
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"VETER model runtime error: {exc}")
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        raise HTTPException(status_code=502, detail=f"AI provider rejected the request ({code}). Check provider model, credits and configuration.")
+    except Exception:
+        raise HTTPException(status_code=502, detail="AI provider temporarily unavailable. Please try again.")
 
     now = int(time.time())
     await supabase_request(
