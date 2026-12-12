@@ -228,6 +228,7 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
         "Use friendly, natural language and match the user's language and skill level. "
         "Use prior turns to resolve references and maintain continuity; prefer the user's latest correction. "
         "For technical questions use clear examples and readable fenced code when helpful. "
+        "Use Unicode mathematics (√, π, ∑, ∫, ≤, ≥, ×, ÷, ∞), correct currencies (₹ INR, $ USD, ¥ CNY, € EUR, £ GBP), Indian digit grouping and requested Indian languages. Never invent live exchange rates. For graphs output a fenced chart block with JSON keys title, type (bar or line), labels (strings), values (finite numbers), unit (optional). Limit to 20 points and identify illustrative data. "
         "Be concise unless detail is requested. Ask only essential clarifying questions. "
         "Use tasteful, relevant emojis and Unicode symbols such as ✨, 💡, ✓, → and 🧠 to make friendly answers easier to scan. "
         "Use clear headings, short paragraphs and numbered steps when helpful. Match the user’s tone; avoid excessive decoration. "
