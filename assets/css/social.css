@@ -425,3 +425,13 @@ body.social-light .social-tab .ai-pill{background:#7045db!important;color:#fff!i
 @media(max-width:900px){
  body.social-light .social-sidebar{background:#fff!important}
 }
+
+/* VETER neon canvas: dark panels retain readable content. */
+html,body{background:#39ff14!important;min-height:100%;}
+body{color:#102510!important;}
+.hero,.hero-product,.hero-copy,.section-head,main>section,body>section{background:transparent!important;color:#102510!important;}
+.hero h1,.hero h2,.hero p,.hero-copy h1,.hero-copy>p,.section-head h2,.section-head p{color:#102510!important;}
+.hero .gradient,.hero-copy .gradient{background:none!important;color:#102510!important;}
+header,footer,.card,.feature,.game,.ai-sidebar,.ai-composer{background-color:#102510!important;color:#f4fff0!important;}
+.card h2,.card h3,.card p,.card li,.feature h3,.feature p,.game h3,.game p{color:#f4fff0!important;}
+.btn-primary,.btn.primary{background:#102510!important;color:#39ff14!important;}

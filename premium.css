@@ -576,3 +576,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .search,.filter,.hub-actions select{background:rgba(5,7,14,.8)!important;color:#fff!important;border:2px solid rgba(255,255,255,.5)!important;border-radius:3px!important}
 .filter.active,.filter[aria-pressed=true]{background:var(--v-acid)!important;color:#080a0b!important;border-color:var(--v-acid)!important}
 .arcade-frame{border-top:2px solid var(--v-cyan)!important}
+
+/* VETER neon canvas: dark panels retain readable content. */
+html,body{background:#39ff14!important;min-height:100%;}
+body{color:#102510!important;}
+.hero,.hero-product,.hero-copy,.section-head,main>section,body>section{background:transparent!important;color:#102510!important;}
+.hero h1,.hero h2,.hero p,.hero-copy h1,.hero-copy>p,.section-head h2,.section-head p{color:#102510!important;}
+.hero .gradient,.hero-copy .gradient{background:none!important;color:#102510!important;}
+header,footer,.card,.feature,.game,.ai-sidebar,.ai-composer{background-color:#102510!important;color:#f4fff0!important;}
+.card h2,.card h3,.card p,.card li,.feature h3,.feature p,.game h3,.game p{color:#f4fff0!important;}
+.btn-primary,.btn.primary{background:#102510!important;color:#39ff14!important;}
