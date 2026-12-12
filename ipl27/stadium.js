@@ -61,21 +61,24 @@ function stadium(host,home,day,colors,venue,quality){
   let shadow=mesh(new T.CircleGeometry(.43,16),0x29422f,0,.04,0,g);shadow.rotation.x=-Math.PI/2;shadow.scale.y=.45
   return g
  }
- let hitter=player(-.47,9,colors[0]);player(1.6,-8,colors[0]);thrower=player(-.6,-11,colors[1])
+ let hitter=player(-.47,9,colors[0]),runner=player(1.6,-8,colors[0]);thrower=player(-.6,-11,colors[1])
  player(0,13,colors[1]);player(0,-13,0xeeeeee);player(-20,9,0xeeeeee)
  for(let n=0;n<9;n++){let a=n*.698+.4,r=n%3?25:52;player(r*Math.sin(a),r*Math.cos(a),colors[1])}
  bat=new T.Group();bat.position.set(.33,1.2,-.21);hitter.add(bat);box(.06,.38,.06,0x121629,0,-.16,0,bat);box(.16,.77,.1,0xffdd94,0,-.72,0,bat)
  ball=globe(.135,0xffffff,0,1,-9,scene,false)
  function draw(t){
   let w=host.clientWidth,h=host.clientHeight
-  if(!w||!h)return
-  if(cam.aspect!==w/h){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  if(!w||!h){frame=requestAnimationFrame(draw);return}
+  if(cam.aspect!==w/h||!cam.userData.ready){cam.userData.ready=true;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   if(home){cam.position.set(25*Math.cos(t*.00008),10,32);cam.lookAt(-14,6,-13)}
   else{cam.position.set(...[[0,3.3,15],[4,3,14],[0,5,-18]][angle]);cam.lookAt(0,1,angle===2?4:3)}
   for(let l of lights)l.material.color.setScalar(.85+.15*Math.sin(t*.002))
   renderer.render(scene,cam);frame=requestAnimationFrame(draw)
  }
  draw(performance.now());return (t,f=0,dir=0,power=0)=>{
+  let run=power>0&&power<40?f:0
+  hitter.position.z=9-17*run;runner.position.z=-8+17*run
+  hitter.position.y=runner.position.y=run?.12*Math.abs(Math.sin(run*23)):0
   thrower.position.z=-15+5*Math.min(1,t*2)
   thrower.rotation.x=-.28*Math.sin(t*3.14)
   bat.rotation.x=f?Math.sin(f*Math.PI)*1.9:-.55

@@ -51,7 +51,7 @@ function simSeason(){
 function leaguePage(id){
  let l=s.league
  if(!l||l.champ!==undefined&&id==='Tournament'){
- if(l)main.innerHTML+='<h2>🏆 '+names[l.champ]+' champions</h2>'+awards(l.stats)
+ if(l)main.innerHTML+=go('Final standings','Points Table')+go('Results','Fixtures')+'<h2>🏆 '+names[l.champ]+' champions</h2>'+awards(l.stats)
  main.innerHTML+='<section><p>Generated schedule · '+names[s.me]+' · '+s.length+' overs. Change franchise and length in Quick Match.</p>'+opt('League format','double',['Single round robin','Home & away'])+'<br>'+btn('Start season','season()','cta')+'</section>';return
  }
  let f=l.fixtures[l.n],busy=s.m?.mode==='Tournament'&&!s.m.finished
@@ -82,7 +82,7 @@ function best(){
  let a=team(s.me).slice().sort((a,b)=>b.bat+b.bowl-a.bat-a.bowl),b=[]
  for(let test of [p=>p.role==='Keeper',p=>p.bowl>=50,p=>true]){
   for(let p of a)if(!b.includes(p)&&test(p)&&(p.country==='India'||b.filter(x=>x.country!=='India').length<4)){
-   b.push(p);if(b.length===(11)||b.length===1||b.length===6)break
+   b.push(p);if(b.length===11||b.length===1||b.length===6)break
   }
  }
  if(b.length===11)updateXI([...b.sort((a,b)=>b.bat-a.bat),...a.filter(p=>!b.includes(p))])
