@@ -128,6 +128,7 @@ async function startPresence() {
   await presenceChannel.subscribe(async state => { if (state === "SUBSCRIBED") await presenceChannel.track({uid:me.uid,online_at:new Date().toISOString()}); });
 }
 function showSignedOut() {
+  shortRequest++;shortQueue=[];stopShorts();clearShortSelection();
   $("social-welcome").hidden = false;
   $("join").hidden = false;
   $("social-safety-public").hidden = false;
@@ -508,46 +509,136 @@ async function publishShort(event){
   if(uploadError)throw uploadError;
   const {error}=await client.from("veter_shorts").insert({author_uid:me.uid,caption:$("short-caption").value.trim(),video_path:uploadedPath,mime_type:file.type,file_size_bytes:file.size,duration_seconds:selectedShortFile.duration});
   if(error)throw error;
-  $("short-caption").value="";clearShortSelection();status("Your Short is published! 🎉");await loadShorts();
+  $("short-caption").value="";clearShortSelection();status("Your Short is published!");document.querySelector(".upload-drawer").open=false;await loadShorts();
  }catch(e){
   if(uploadedPath){try{const client=await getDb();await client.storage.from("veter-shorts").remove([uploadedPath]);}catch{}}
   status(friendly(e),true);
  }finally{button.disabled=false;}
 }
+let shortQueue=[],shortIndex=0,shortRequest=0,lastShort="",shortObserver;
+function shuffledShorts(rows,previous){
+ const result=[...new Map(rows.map(row=>[row.id,row])).values()];
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ if(result.length>1 && result[0].id===previous)result.push(result.shift());
+ return result;
+}
+function stopShorts(){
+ shortObserver?.disconnect();
+ const player=$("shorts-feed").querySelector("video");
+ if(player){player.pause();player.removeAttribute("src");player.load()}
+ $("short-video-preview").querySelector("video")?.pause();
+ $("social-welcome").append($("shorts"));
+ $("shorts-feed").replaceChildren();
+}
+function originals(message){
+ stopShorts();
+ const note=document.createElement("p");note.textContent=message;
+ $("shorts-feed").append($("shorts"),note);
+}
 async function loadShorts(){
- const host=$("shorts-feed");if(!host||!me)return;
- host.innerHTML='<p class="empty-state">Loading real community videos…</p>';
+ const host=$("shorts-feed");
+ if(!me||$("view-shorts").hidden||$("social-app").hidden)return;
+ const request=++shortRequest,uid=me.uid;
+ stopShorts();shortQueue=[];
+ host.innerHTML='<p class="empty-state">Finding Shorts…</p>';
  try{
   const client=await getDb();
-  const {data:shorts,error}=await client.from("veter_shorts").select("*").eq("is_hidden",false).order("created_at",{ascending:false}).limit(40);
-  if(error)throw error;
-  if(!shorts?.length){host.innerHTML='<div class="shorts-empty"><b>Be the first Veter creator. 🎬</b><p>No Shorts yet. Upload your first video and invite a friend to join.</p></div>';return;}
+  const [videos,blocks]=await Promise.all([
+   client.from("veter_shorts").select("id,author_uid,caption,video_path,created_at").eq("is_hidden",false).order("created_at",{ascending:false}).limit(200),
+   client.from("blocks").select("blocked_uid").eq("blocker_uid",uid)
+  ]);
+  if(request!==shortRequest||uid!==me?.uid)return;
+  if(videos.error||blocks.error)throw videos.error||blocks.error;
+  const blocked=new Set(blocks.data.map(x=>x.blocked_uid));
+  const shorts=shuffledShorts(videos.data.filter(x=>x.video_path&&!blocked.has(x.author_uid)),lastShort);
+  if(!shorts.length){originals("No community Shorts yet. Watch Veter Originals or upload your own.");return}
   const ids=shorts.map(x=>x.id),uids=[...new Set(shorts.map(x=>x.author_uid))];
-  const [{data:profiles,error:pe},{data:likes,error:le},{data:following,error:fe}]=await Promise.all([
+  const [profiles,likes,follows]=await Promise.all([
    client.from("user_profiles").select("uid,display_name,avatar_url,username").in("uid",uids),
    client.from("veter_short_likes").select("short_id,user_uid").in("short_id",ids),
-   client.from("social_follows").select("following_uid").eq("follower_uid",me.uid).in("following_uid",uids)
+   client.from("social_follows").select("following_uid").eq("follower_uid",uid).in("following_uid",uids)
   ]);
-  if(pe)throw pe;if(le)throw le;if(fe)throw fe;
-  const people=new Map((profiles||[]).map(x=>[x.uid,x]));
-  const followed=new Set((following||[]).map(x=>x.following_uid));
-  host.innerHTML=shorts.map(s=>{
-   const p=people.get(s.author_uid)||{display_name:"Veter member"};
-   const rows=(likes||[]).filter(x=>x.short_id===s.id),mine=rows.some(x=>x.user_uid===me.uid);
-   const url=client.storage.from("veter-shorts").getPublicUrl(s.video_path).data.publicUrl;
-   return '<article class="short-card" data-short-id="'+esc(s.id)+'"><video class="short-player" muted autoplay src="'+esc(url)+'" controls playsinline preload="metadata" loop></video><div class="short-overlay"><div class="short-author"><img src="'+avatar(p)+'" alt=""><div><b>'+esc(p.display_name)+'</b><small>@'+esc(p.username||"veter-member")+'</small></div>'+(s.author_uid===me.uid?'<button data-delete-short="'+esc(s.id)+'" data-path="'+esc(s.video_path)+'">Delete</button>':(followed.has(s.author_uid)?'<span class="short-following">Following</span>':'<button data-follow-short="'+esc(s.author_uid)+'">＋ Follow</button>'))+'</div><p>'+esc(s.caption)+'</p><div class="short-actions"><button data-like-short="'+esc(s.id)+'" class="'+(mine?'liked':'')+'">'+(mine?'♥':'♡')+' '+rows.length+'</button><small>'+new Date(s.created_at).toLocaleDateString()+'</small></div></div></article>';
-  }).join("");
-  const players=[...host.querySelectorAll(".short-player")];
-  if("IntersectionObserver" in window){
-   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{const v=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>.65){players.forEach(other=>{if(other!==v)other.pause();});v.play().catch(()=>{});}else v.pause();}),{threshold:[.2,.65]});
-   players.forEach(v=>observer.observe(v));
-  }
- }catch(e){host.innerHTML='<p class="empty-state">Could not load Shorts.</p>';status(friendly(e),true);}
+  if(request!==shortRequest||uid!==me?.uid)return;
+  if(profiles.error||likes.error||follows.error)throw profiles.error||likes.error||follows.error;
+  const people=new Map(profiles.data.map(p=>[p.uid,p]));
+  const followed=new Set(follows.data.map(f=>f.following_uid));
+  shortQueue=shorts.map(s=>{
+   const rows=likes.data.filter(x=>x.short_id===s.id);
+   return {...s,person:people.get(s.author_uid)||{display_name:"Veter member"},count:rows.length,
+     mine:rows.some(x=>x.user_uid===uid),following:followed.has(s.author_uid),
+     url:client.storage.from("veter-shorts").getPublicUrl(s.video_path).data.publicUrl};
+  });
+  displayShort(0);
+ }catch(error){
+  if(request!==shortRequest)return;
+  originals("Community videos couldn’t load. Choose Shuffle to retry.");
+  status(friendly(error),true);
+ }
 }
+function displayShort(index){
+ if(!shortQueue.length)return;
+ stopShorts();
+ if(index>=shortQueue.length){shortQueue=shuffledShorts(shortQueue,lastShort);index=0}
+ shortIndex=index<0?shortQueue.length-1:index;
+ const s=shortQueue[shortIndex],p=s.person,mine=s.mine,url=s.url;
+ lastShort=s.id;
+ const host=$("shorts-feed");
+ $("short-position").textContent=(shortIndex+1)+" of "+shortQueue.length+" · Shuffled";
+ $("short-prev").disabled=$("short-next").disabled=shortQueue.length===1;
+ host.innerHTML='<article class="short-card" data-short-id="'+esc(s.id)+'"><video class="short-player" muted src="'+esc(url)+'" controls playsinline preload="metadata" aria-label="Community Short"></video><div class="short-overlay"><div class="short-author"><img src="'+avatar(p)+'" alt=""><div><b>'+esc(p.display_name)+'</b><small>@'+esc(p.username||"veter-member")+'</small></div>'+(s.author_uid===me.uid?'<button data-delete-short="'+esc(s.id)+'" data-path="'+esc(s.video_path)+'">Delete</button>':(s.following?'<span class="short-following">Following</span>':'<button data-follow-short="'+esc(s.author_uid)+'">＋ Follow</button>'))+'</div><p>'+esc(s.caption)+'</p><div class="short-actions"><button data-like-short="'+esc(s.id)+'" class="'+(mine?'liked':'')+'">'+(mine?'♥':'♡')+' '+s.count+'</button><small>'+new Date(s.created_at).toLocaleDateString()+'</small></div></div></article>';
+ const player=host.querySelector("video");
+ player.muted=true;
+ player.onended=()=>displayShort(shortIndex+1);
+ player.onerror=()=>{
+   if(!player.isConnected)return;
+   $("short-position").textContent="Video unavailable · Try another";
+   if(shortQueue.length===1){shortQueue=[];originals("This video couldn’t play. Choose Shuffle to retry.");}
+ };
+ let visible=false;
+ const sync=()=>{
+   if(document.hidden||!visible||$("view-shorts").hidden)player.pause();
+   else if(!matchMedia("(prefers-reduced-motion: reduce)").matches)player.play().catch(()=>{});
+ };
+ shortObserver=new IntersectionObserver(([entry])=>{
+   if(!player.isConnected)return;
+   visible=entry.intersectionRatio>=.45;sync();
+ },{threshold:[0,.45]});
+ shortObserver.observe(player);
+}
+$("short-prev").onclick=()=>displayShort(shortIndex-1);
+$("short-next").onclick=()=>displayShort(shortIndex+1);
+let swipeStart;
+$("shorts-feed").addEventListener("touchstart",e=>{
+ swipeStart=e.touches.length===1&&e.target.matches("video")?e.touches[0]:null;
+},{passive:true});
+$("shorts-feed").addEventListener("touchend",e=>{
+ if(!swipeStart)return;
+ const end=e.changedTouches[0],dy=swipeStart.clientY-end.clientY,dx=swipeStart.clientX-end.clientX;
+ swipeStart=null;
+ if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)&&shortQueue.length>1)displayShort(shortIndex+Math.sign(dy));
+});
+document.addEventListener("keydown",e=>{
+ if($("social-app").hidden||$("view-shorts").hidden||shortQueue.length<2||e.target.closest("input,textarea,select,video,[contenteditable]"))return;
+ if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();displayShort(shortIndex+(e.key==="ArrowUp"?-1:1))}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)$("shorts-feed").querySelector("video")?.pause()});
+$("watch-shorts").onclick=e=>{
+ if($("social-app").hidden)return;
+ e.preventDefault();switchView("shorts");$("view-shorts").scrollIntoView({block:"start"});
+};
 async function toggleShortLike(id){
+ const item=shortQueue.find(s=>String(s.id)===id);if(!item)return;
  const client=await getDb();const {data:existing,error:readError}=await client.from("veter_short_likes").select("short_id").eq("short_id",id).eq("user_uid",me.uid).maybeSingle();if(readError)throw readError;
  const result=existing?await client.from("veter_short_likes").delete().eq("short_id",id).eq("user_uid",me.uid):await client.from("veter_short_likes").insert({short_id:id,user_uid:me.uid});
- if(result.error)throw result.error;await loadShorts();
+ if(result.error)throw result.error;
+ item.mine=!existing;item.count=Math.max(0,item.count+(existing?-1:1));
+ const current=$("shorts-feed").querySelector("[data-like-short]");
+ if(current?.dataset.likeShort===id){
+  current.classList.toggle("liked",item.mine);current.textContent=(item.mine?"♥ ":"♡ ")+item.count;
+ }
 }
 async function deleteShort(id,path){
  if(!confirm("Delete your Short permanently?"))return;
@@ -557,6 +648,10 @@ async function deleteShort(id,path){
 }
 
 function switchView(name) {
+  if(!name)return;
+  if(name!=="shorts"){shortRequest++;shortQueue=[];stopShorts()}
+  if(name==="shorts")history.replaceState(null,"","#shorts");
+  else if(location.hash==="#shorts")history.replaceState(null,"",location.pathname+location.search);
   document.querySelectorAll(".social-tab").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   document.querySelectorAll(".social-view").forEach(v => v.hidden = v.id !== "view-" + name);
   if (name === "feed") loadFeed();
@@ -1362,7 +1457,7 @@ $("sign-out").addEventListener("click", async () => {
   try { await signOut(auth); status("You are signed out."); }
   catch(e) { status(friendly(e),true); }
 });
-document.querySelectorAll(".social-tab").forEach(b => b.addEventListener("click",() => switchView(b.dataset.view)));
+document.querySelectorAll(".social-tab[data-view]").forEach(b => b.addEventListener("click",() => {switchView(b.dataset.view);b.scrollIntoView({block:"nearest",inline:"nearest"})}));
 
 $("theme-toggle").addEventListener("click",() => applyTheme(themeMode === "dark" ? "light" : "dark"));
 $("mark-notifications-read").addEventListener("click",markNotificationsRead);
@@ -1401,7 +1496,10 @@ $("post-form").addEventListener("submit",publishPost);
 $("short-upload-form").addEventListener("submit",publishShort);
 $("short-video-file").addEventListener("change",e=>chooseShortFile(e.target.files?.[0]));
 $("shorts-refresh").addEventListener("click",loadShorts);
-$("shorts-feed").addEventListener("click",e=>{const like=e.target.closest("[data-like-short]");if(like){toggleShortLike(like.dataset.likeShort).catch(err=>status(friendly(err),true));return;}const follow=e.target.closest("[data-follow-short]");if(follow){toggleFollow(follow.dataset.followShort).then(loadShorts).catch(err=>status(friendly(err),true));return;}const del=e.target.closest("[data-delete-short]");if(del)deleteShort(del.dataset.deleteShort,del.dataset.path).catch(err=>status(friendly(err),true));});
+$("shorts-feed").addEventListener("click",e=>{const like=e.target.closest("[data-like-short]");if(like){like.disabled=true;toggleShortLike(like.dataset.likeShort).catch(err=>status(friendly(err),true)).finally(()=>like.disabled=false);return;}const follow=e.target.closest("[data-follow-short]");if(follow){follow.disabled=true;toggleFollow(follow.dataset.followShort).then(()=>{
+ for(const item of shortQueue)if(item.author_uid===follow.dataset.followShort)item.following=true;
+ follow.textContent="Following";
+}).catch(err=>{follow.disabled=false;status(friendly(err),true)});return;}const del=e.target.closest("[data-delete-short]");if(del)deleteShort(del.dataset.deleteShort,del.dataset.path).catch(err=>status(friendly(err),true));});
 $("feed-sort")?.addEventListener("change",e=>{feedSortMode=e.target.value;loadFeed();});
 $("feed-refresh")?.addEventListener("click",()=>loadFeed());
 $("feed-search")?.addEventListener("input",applyFeedSearch);
@@ -1489,9 +1587,10 @@ onAuthStateChanged(auth, async user => {
     status("Signed in. Preparing your profile…");
     const profile = await saveProfile(user);
     showSignedIn(user,profile);
+    if(location.hash==="#shorts")switchView("shorts");
     restorePostDraft();
     status("Welcome back, " + profile.display_name + "!");
-    await Promise.all([loadPeople(),loadConversations(),loadFeed(),loadShorts(),loadFriendRequests(),loadNotifications(),loadGroups(),startPresence()]);
+    await Promise.all([loadPeople(),loadConversations(),loadFeed(),loadFriendRequests(),loadNotifications(),loadGroups(),startPresence()]);
     await openSharedProfileIfRequested();
   } catch(e) {
     showSignedOut();
