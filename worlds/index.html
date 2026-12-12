@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1017"><title>VETER • 2D Worlds</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e15;color:#f4f6fc;font:16px/1.45 system-ui,sans-serif;color-scheme:dark;--accent:#b2ff62}
+main{max-width:1220px;width:93%;margin:auto}header,.row,.hud,#pad,.group,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:70px;border-bottom:1px solid #28323f}a{color:inherit;text-decoration:none}header b{font-size:21px;letter-spacing:-1px}header a:last-child{color:#b6c1d1;font-size:14px}em{font-style:normal;color:var(--accent)}h1,h2,p,h3{margin:0}button,input{font:inherit;color:inherit;background:#1b2532;border:1px solid #334153;min-height:44px;border-radius:12px;padding:10px 16px;cursor:pointer;touch-action:manipulation}button:hover{border-color:var(--accent)}button:active,button.on{transform:scale(.97);background:#30465a}button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.primary{background:var(--accent);border:none;color:#0a1620;font-weight:800}.primary:active{background:white}
+[hidden]{display:none!important}
+.intro{padding:44px 0 30px}.intro h1{font-size:clamp(46px,6.2vw,82px);letter-spacing:-.07em;line-height:1.05;margin-bottom:12px}.intro p,.sub{color:#afbccd}.eyebrow{font:700 11px/1.6 system-ui;letter-spacing:.16em;color:var(--accent);text-transform:uppercase}
+#titles{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding-bottom:30px}
+.card{border-radius:22px;overflow:hidden;background:#131c28;border:1px solid #2b3746;cursor:pointer;transition:transform .2s}
+.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card canvas{display:block;width:100%;aspect-ratio:1.2;object-fit:cover}.desc{padding:21px}.desc h2{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.05em;margin:3px 0 7px}.desc p{font-size:15px;min-height:70px}.desc button{width:100%;margin-top:18px}.desc small{color:#c1cde0}
+.foot{border-top:1px solid #263342;padding:20px 0 42px;color:#9eafc2;font-size:14px}.foot a{color:#ecf2f9}
+#player{margin:12px auto 30px;max-width:1080px}.tools{flex-wrap:wrap}.tools h2{letter-spacing:-.05em;font-size:clamp(21px,3vw,31px)}
+.tools button{padding:8px 13px;font-size:14px}.group{justify-content:center;flex-wrap:wrap;gap:7px}
+.hud{padding:10px 0;font-variant-numeric:tabular-nums;font-size:15px;font-weight:700}.hud span:nth-child(2){color:var(--accent)}
+#screen{position:relative;max-width:min(100%,125dvh);margin:auto}
+#game{width:100%;aspect-ratio:16/9;display:block;touch-action:none;border-radius:16px;outline:1px solid #364457}
+#sheet{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;overflow:auto;background:linear-gradient(90deg,#060d1de8,#060d1d99);border-radius:16px;text-align:center;padding:16px;gap:13px}
+#sheet h2{font-size:clamp(30px,4.6vw,62px);letter-spacing:-.06em;line-height:1.05}#sheet p{max-width:540px;color:#e7effa}#sheet .primary{min-width:155px}input{width:74px;text-align:center;padding:7px}#perks{display:flex;gap:12px}#perks button{max-width:200px;text-align:left;padding:18px;flex:1}#perks b,#perks small{display:block}#perks b{color:var(--accent);margin-bottom:7px}
+#pad{padding:11px 0;touch-action:none;user-select:none;-webkit-user-select:none;gap:5px}#pad button{min-width:58px;font-weight:700;font-size:16px;min-height:50px;touch-action:none;-webkit-touch-callout:none}#pad .group{gap:5px}
+#help{font-size:14px;color:#c3cddd;padding:5px 0 12px;text-align:center}
+#stick{width:102px;height:102px;position:relative;background:#163342;border:1px solid #427284;border-radius:50%;touch-action:none}
+#knob{position:absolute;inset:29px;background:var(--accent);border-radius:50%;pointer-events:none}
+#player:fullscreen{background:#070c13;display:flex;flex-direction:column;justify-content:center;max-width:none;margin:0;padding:8px 14px}
+body.inGame header{display:none}
+@media(max-width:810px){
+ #titles{grid-template-columns:1fr;max-width:510px;margin:auto}.card canvas{aspect-ratio:1.92}.desc p{min-height:0;margin-bottom:12px}.intro{padding:25px 0}.intro h1{font-size:50px}.tools h2{display:none}.tools button{font-size:13px;padding:7px 10px}.hud{font-size:12px;gap:4px}
+ #pad button{min-width:44px;padding:8px 11px;font-size:14px}#player{margin-top:6px}
+}
+@media(max-width:660px) and (orientation:portrait){
+ #sheet{position:relative;background:#151e2c;padding:17px 12px;margin-top:8px;font-size:14px;gap:10px}
+ #perks{flex-direction:column;width:100%;gap:7px}#perks button{padding:10px;max-width:none}#perks b{margin:0}
+ #pad{justify-content:space-around}#pad button{min-height:56px}.foot{display:block}.foot a{display:block;margin-top:12px}
+ #help{font-size:13px}#pad .group{max-width:55%}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body.inGame main{width:100%}#player,#player:fullscreen{position:relative;padding:0;margin:0;width:100%;max-width:none;height:100dvh;background:#060b11}
+ #screen{max-width:min(100%,177.77dvh)}#game{border-radius:0}
+ #pad{position:absolute;inset:auto 12px 4px;pointer-events:none}#pad>*{pointer-events:auto;opacity:.84}
+ .tools{position:absolute;top:3px;left:5px;right:5px;z-index:4;pointer-events:none}.tools>*{pointer-events:auto}.tools h2,#audio,#full,#help,#restart{display:none}
+ .tools button{background:#07101ebf;min-height:36px;font-size:12px}
+ .hud{position:absolute;top:4px;left:16%;right:16%;border-radius:10px;background:#07101eba;padding:6px 12px;z-index:2;pointer-events:none;font-size:12px}
+ #sheet{gap:7px;font-size:14px;padding:38px 10px 8px}#sheet h2{font-size:26px}#perks button{padding:10px}
+}
+</style>
+</head>
+<body>
+<main><header><a href="/"><b>VETER<em>.</em></b> &nbsp; / &nbsp; Originals</a><a href="/play.html">All games →</a></header>
+<section id="hub">
+<div class="intro"><h1>2D <em>Worlds</em></h1><p>Three original games. 1,000 stages. Pick your world.</p></div>
+<div id="titles"></div>
+<div class="foot row"><span>Progress stays in this browser. No sign-in needed.</span><a href="/arcade1000/index.html">Quick mini-games →</a></div>
+</section>
+<section id="player" hidden>
+<div class="tools"><button id="home">← Games</button><h2 id="name"></h2><div class="group"><button id="audio">Sound off</button><button id="full">Full screen</button><button id="restart">Restart</button><button id="pause">Pause</button></div></div>
+<div id="screen">
+<div class="hud" id="hud"><span></span><span></span><span></span><span></span></div>
+<canvas width="960" height="540" id="game" aria-label="2D game"></canvas>
+<div id="sheet">
+<div class="eyebrow" id="label"></div><h2 id="heading"></h2><p id="summary"></p>
+<div id="picker" class="group"><button id="minus" aria-label="Previous stage">−</button><label>Stage <input id="stage" min="1" type="number" value="1"></label><span id="total"></span><button id="plus" aria-label="Next stage">+</button></div>
+<div id="perks" hidden></div>
+<div class="group"><button id="go" class="primary">Start</button><button id="again" hidden>Replay</button><button id="select" hidden>Stages</button></div>
+<small class="sub" id="record"></small>
+</div>
+</div>
+<div id="pad"></div><p id="help"></p>
+</section></main>
+<script type="module" src="./play.js"></script>
+</body></html>
