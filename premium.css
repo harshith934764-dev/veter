@@ -1,7 +1,7 @@
 /* Veter premium visual system — v1 */
 :root{
   --v-bg:#070b16;--v-panel:#0d1526;--v-panel-2:#111d32;--v-text:#f5f7ff;
-  --v-muted:#a8b5ce;--v-line:rgba(153,178,226,.17);--v-blue:#7c9cff;
+  --v-muted:#a8b5ce;--v-line:rgba(153,178,226,.17);--v-blue:#10b981;
   --v-cyan:#65e7e0;--v-violet:#a78bfa;--v-radius:22px;
   color-scheme:dark;
 }
@@ -24,7 +24,7 @@ header nav a:hover,.nav-links a:hover{color:var(--v-cyan)}
 .gradient{background:linear-gradient(100deg,#8fb4ff 4%,#67e5e0 48%,#c4a4ff 95%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
 .btn,button,.button{border:1px solid var(--v-line)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(25,39,65,.96),rgba(13,22,39,.96))!important;color:#f7f9ff!important;padding:12px 20px!important;font-weight:750!important;box-shadow:0 8px 24px rgba(0,0,0,.14);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease!important}
 .btn:hover,button:hover,.button:hover{transform:translateY(-3px);border-color:rgba(101,231,224,.55)!important;box-shadow:0 14px 34px rgba(27,89,125,.2)}
-.btn-primary{border:0!important;background:linear-gradient(105deg,#7c9cff,#65e7e0)!important;color:#07121d!important;box-shadow:0 10px 30px rgba(101,231,224,.17)!important}
+.btn-primary{border:0!important;background:linear-gradient(105deg,#10b981,#65e7e0)!important;color:#07121d!important;box-shadow:0 10px 30px rgba(101,231,224,.17)!important}
 section{position:relative}
 .section-head{margin-bottom:42px!important}
 .section-head h2,h2{font-weight:820;letter-spacing:-.045em!important;line-height:1.14}
@@ -64,7 +64,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
   --v-text:#fbfaff;
   --v-muted:#bac4df;
   --v-line:rgba(170,180,255,.2);
-  --v-blue:#7c9cff;
+  --v-blue:#10b981;
   --v-cyan:#55f0df;
   --v-violet:#c18aff;
   --v-radius:22px;
@@ -104,7 +104,7 @@ header{
   color:#91efff!important;
 }
 .btn-primary{
-  background:linear-gradient(105deg,#66dfff 0%,#8e9cff 48%,#d69aff 100%)!important;
+  background:linear-gradient(105deg,#66dfff 0%,#34d399 48%,#d69aff 100%)!important;
   color:#10132b!important;
   box-shadow:0 10px 32px rgba(119,139,255,.25)!important;
 }
@@ -138,7 +138,7 @@ header{
   border-color:rgba(150,166,255,.25)!important;
 }
 .status-grid>div:nth-child(1){box-shadow:inset 0 3px #53dfff}
-.status-grid>div:nth-child(2){box-shadow:inset 0 3px #8e9cff}
+.status-grid>div:nth-child(2){box-shadow:inset 0 3px #34d399}
 .status-grid>div:nth-child(3){box-shadow:inset 0 3px #c58cff}
 .status-grid>div:nth-child(4){box-shadow:inset 0 3px #ff8fc5}
 .window-top,.window-foot{

@@ -14,7 +14,7 @@ html { min-width: 320px; scroll-behavior: auto; }
 body { min-width: 320px; min-height: 100vh; margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, a { -webkit-tap-highlight-color: transparent; }
-::selection { color: #07111b; background: #67e8f9; }
+::selection { color: #07111b; background: #10b981; }
 
 /* Low-power mode: avoid large blurred layers, continuous motion and scroll-linked effects.
    This keeps the site responsive on systems using software rendering or basic graphics. */
