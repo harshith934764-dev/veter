@@ -27,8 +27,8 @@ export default function Ask(){
       }}><Code2/>Build an app</button>
       <button onClick={()=>{
         try { sessionStorage.setItem("veter-first",field.current?.value.trim() || "") } catch { return window.alert("Enable browser storage to transfer your draft.") }
-        location.assign("/veter-ai.html#code")
-      }}><Terminal/>Code a project</button>
+        location.assign("/veter-ai.html#complex")
+      }}><Terminal/>Complex coding</button>
       <button onClick={()=>pick("Explain SQL joins using a small example and quiz me afterwards.")}><GraduationCap/>Learn SQL</button>
       <button onClick={()=>pick("Suggest three original ideas for a weekend web project.")}><Lightbulb/>Brainstorm</button>
     </div>
