@@ -47,14 +47,19 @@ function show(id){
  $('nav').innerHTML=modes.map(x=>go(x,x,x===id?'active':'')).join('')+'<a style="display:block" href="https://theveter.in/play.html">↗ Exit Game</a>'
  main.innerHTML='<h2>'+id+'</h2>'
  if(id==='Home'){
- main.innerHTML='<div class="hero"><small>● &nbsp; Season 01 &nbsp; / &nbsp; Fan edition</small><h1>VETER<br>IPL <em>2027</em></h1><p>Own the Pitch. Rule the League.</p><div class="row">'+(s.m&&!s.m.finished?go('Resume match →','Live','cta'):'')+go('Play Now →','Quick Match',s.m&&!s.m.finished?'':'cta')+btn('▶ Autoplay',"watchMatch('Quick Match')")+go('Pick XI','Player Selection')+'</div></div><div class="grid">'+link('01 / Exhibition','Quick Match','1–20 overs &nbsp; ↗')+link('02 / Sudden death','Super Over','Six balls. Two wickets.','Super Over','#ff8151')+link('03 / League','Tournament','Chase the title','Tournament','#77adff')+link('04 / Franchise','Mega Auction','Build your squad','Mega Auction','#db89ff')+'</div><h3>Your franchise &nbsp; · &nbsp; '+teams[s.me][1]+'</h3><div class="grid">'+teams.map(([n,title,c,v],i)=>tile(i===s.me?'✓ Selected':v,n,title+ratings(i),"choose("+i+")",c)).join('')+'</div>'
+ main.innerHTML='<div class="hero"><small>● &nbsp; Season 01 &nbsp; / &nbsp; Fan edition</small><h1>VETER<br>IPL <em>2027</em></h1><p>Own the Pitch. Rule the League.</p><div class="row">'+(s.m&&!s.m.finished?go('Resume match →','Live','cta'):'')+go('Play Now →','Quick Match',s.m&&!s.m.finished?'':'cta')+btn('▶ Autoplay',"watchMatch('Quick Match')")+go('Practice','Practice')+go('Pick XI','Player Selection')+'</div></div><div class="grid">'+link('01 / Exhibition','Quick Match','1–20 overs &nbsp; ↗')+link('02 / Sudden death','Super Over','Six balls. Two wickets.','Super Over','#ff8151')+link('03 / League','Tournament','Chase the title','Tournament','#77adff')+link('04 / Franchise','Mega Auction','Build your squad','Mega Auction','#db89ff')+'</div><h3>Your franchise &nbsp; · &nbsp; '+teams[s.me][1]+'</h3><div class="grid">'+teams.map(([n,title,c,v],i)=>tile(i===s.me?'✓ Selected':v,n,title+ratings(i),"choose("+i+")",c)).join('')+'</div>'
  stadium($('.hero'),true,false,[teams[s.me][2],teams[s.opp][2]],s.venue,s.quality)
  }else if(['Quick Match','Super Over','Practice'].includes(id))setup(id)
  else if(id==='Live'&&s.m)live()
  else club(id)
 }
 function setup(mode){
- main.innerHTML+='<section><div class="grid">'+select('Your franchise',names,s.me,'choose(n)')+opt('Opponent','opp',names,'show(page)')+opt('Ground','venue',venues)+(mode==='Super Over'?'<article>1 over · 2 wickets</article>':select('Overs',[1,2,5,10,20],[1,2,5,10,20].indexOf(s.length),'s.length=[1,2,5,10,20][n];save()'))+opt('Difficulty','diff',['Easy','Medium','Hard','Expert','Legendary'])+opt('Pitch','pitch',['Balanced','Flat','Green','Dusty'])+opt('Conditions','day',['Day','Night'])+opt('Weather','weather',['Clear','Cloudy','Showers'])+opt('Control','control',['Bat & bowl','Bat only','Bowl only'])+'</div><p>'+xi(s.me).map(p=>p.name).join(' · ')+'</p><div class="row">'+go('Edit XI','Player Selection')+btn(mode==='Practice'?'Start drill':'Toss coin →','start(page)','cta',s.me===s.opp)+btn('▶ Autoplay','watchMatch(page)','',s.me===s.opp)+'</div>'+(s.me===s.opp?'Choose different teams.':'')+'</section>'
+ main.innerHTML+='<section><div class="grid">'+select('Your franchise',names,s.me,'choose(n)')+opt('Opponent','opp',names,'show(page)')+opt('Ground','venue',venues)+(mode==='Super Over'?'<article>1 over · 2 wickets</article>':select('Overs',[1,2,5,10,20],[1,2,5,10,20].indexOf(s.length),'s.length=[1,2,5,10,20][n];save()'))+opt('Difficulty','diff',['Easy','Medium','Hard','Expert','Legendary'])+opt('Pitch','pitch',['Balanced','Flat','Green','Dusty'])+opt('Conditions','day',['Day','Night'])+opt('Weather','weather',['Clear','Cloudy','Showers'])+(mode==='Practice'?'':opt('Control','control',['Bat & bowl','Bat only','Bowl only']))+'</div><p>'+xi(s.me).map(p=>p.name).join(' · ')+'</p><div class="row">'+go('Edit XI','Player Selection')+(mode==='Practice'?btn('Batting practice','drill(true)','cta',s.me===s.opp)+btn('Bowling practice','drill(false)','',s.me===s.opp):btn('Toss coin →','start(page)','cta',s.me===s.opp))+btn('▶ Autoplay','watchMatch(page)','',s.me===s.opp)+'</div>'+(s.me===s.opp?'Choose different teams.':'')+'</section>'
+}
+function drill(batting){
+ const previous=s.control
+ s.control=batting?1:2
+ try{start('Practice')}finally{s.control=previous;save()}
 }
 function start(mode,me=s.me,opp=s.opp,len=s.length,venue=s.venue){
  if(s.m&&!s.m.finished&&!confirm('Replace your saved match?'))return
@@ -179,12 +184,40 @@ function live(reuse=false){
   return
  }
  let auto=!m.practice&&(bat?s.control===2:s.control===1)
- main.innerHTML='<div class="row"><h3>'+score(i)+' / '+m.len+' ov</h3><small>'+venues[m.venue]+' · '+(m.superOver?'Super Over':i.b<Math.ceil(m.len*.3)*6?'Powerplay':m.mode)+'</small></div><div class="ground"><div class="hud">'+(m.target?'Target '+m.target+' · Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+rate.toFixed(2)+' · Projected '+Math.round(rate*m.len))+'<br><small>'+i.log.slice(-6).join('  ·  ')+' '+(i.free?'FREE HIT':'')+'</small></div><div class="banner"></div></div><div class="track"><div></div></div><small id="note">'+m.note+'</small><div class="row">'+tactics(m,i,bat)+(auto?btn('Simulate over','simulate()','cta'):select(bat?'Shot':'Delivery',bat?shots:balls,bat?shot:delivery,(bat?'shot':'delivery')+'=n')+(bat?'':select('Line',['Leg','Middle','Off'],line,'line=n')+select('Field',['Balanced','Protect leg','Protect off'],field,'field=n'))+btn(bat?'Face ball':'Start run-up','action()','cta').replace('<button','<button id="act"'))+btn('▶ Autoplay','setWatch(true)')+btn('Camera','angle=(angle+1)%3')+(lastReplay?btn('Replay','replay()'):'')+go('Save & exit','Home')+'</div><p>'+(auto?'AI control':bat?'Space or tap twice. Swing when the marker reaches the centre.':'Space or tap twice. Release in the green zone.')+'</p><section>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' &nbsp; · &nbsp; ')+'<br>'+arm.name+' '+fig.w+'/'+fig.r+' ('+overs(fig.b)+') · Partnership '+i.pair+' · Extras '+i.x+report(m,i,rem,need,rate,arm,fig)+'</section><details><summary>Full scorecard</summary>'+card(m)+'</details>'
+ main.innerHTML='<div class="row"><h3>'+score(i)+' / '+m.len+' ov</h3><small>'+venues[m.venue]+' · '+(m.superOver?'Super Over':i.b<Math.ceil(m.len*.3)*6?'Powerplay':m.mode)+'</small></div><div class="ground"><div class="hud">'+(m.target?'Target '+m.target+' · Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+rate.toFixed(2)+' · Projected '+Math.round(rate*m.len))+'<br><small>'+i.log.slice(-6).join('  ·  ')+' '+(i.free?'FREE HIT':'')+'</small></div><div class="banner"></div></div>'+(auto?'':'<div class="track"><div></div></div>')+'<small id="note" aria-live="polite">'+m.note+'</small>'+(auto?btn('Simulate over','simulate()','cta'):gamePad(bat))+'<div class="row tools">'+tactics(m,i,bat)+btn('▶ Autoplay','setWatch(true)')+btn('Camera','angle=(angle+1)%3')+(lastReplay?btn('Replay','replay()'):'')+go('Save & exit','Home')+'</div><section>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' &nbsp; · &nbsp; ')+'<br>'+arm.name+' '+fig.w+'/'+fig.r+' ('+overs(fig.b)+') · Partnership '+i.pair+' · Extras '+i.x+report(m,i,rem,need,rate,arm,fig)+'</section><details><summary>Full scorecard</summary>'+card(m)+'</details>'
  move=stadium($('.ground'),false,!s.day,[teams[i.team][2],teams[bowling()][2]],m.venue,s.quality)
  $('.ground').onclick=e=>!e.target.closest('button')&&$('#act')&&action()
 }
 function card(m){
  return [...m.done,...(m.finished?[]:[m.i])].map(i=>'<h3>'+score(i)+'</h3>'+table('Batter|Runs|Balls|Dismissal',i.bat.map((a,k)=>[squad(i.team)[k].name,a.r,a.b,a.out]))+table('Bowler|Overs|Runs|Wickets',i.bowl.map((a,k)=>[squad(i.team===m.me?m.opp:m.me)[k].name,overs(a.b),a.r,a.w]).filter(r=>r[1]!=='0.0'||r[2]))+'Fall of wickets '+i.fall.join(', ')).join('')
+}
+const shotKeys=[9,0,1,2,7,8,3,4,5]
+const arrows=['↖','↑','↗','←','◆','→','↙','↓','↘']
+function padKey(group,k,label,selected,title){
+ return '<button type="button" data-pad="'+group+'" aria-label="'+title+'" aria-pressed="'+(selected===k)+'" onclick="pickKey(this,'+k+')">'+label+'</button>'
+}
+function pickKey(el,k){
+ const group=el.dataset.pad
+ if(flight&&(flight.lock||group!=='shot'))return
+ if(group==='shot')shot=k
+ else if(group==='delivery')delivery=k
+ else if(group==='line')line=k
+ else field=k
+ for(const b of document.querySelectorAll('[data-pad="'+group+'"]'))b.setAttribute('aria-pressed',String(b===el))
+ $('#choice').textContent=group==='shot'?shots[shot]:balls[delivery]+' · '+['Leg','Middle','Off'][line]
+ // A shot button doubles as a timed swing while the ball is in flight.
+ if(flight)action()
+}
+function gamePad(batting){
+ const target=(group,title,list,value)=>'<div class="target"><small>'+title+'</small>'+list.map((v,k)=>padKey(group,k,v,value,title+' '+v)).join('')+'</div>'
+ let keys=batting?'<div class="compass">'+shotKeys.map((k,j)=>padKey('shot',k,'<b>'+arrows[j]+'</b>'+['Helicopter','Straight','Cover','Pull','Defend','Cut','Hook','Sweep','Reverse'][j],shot,shots[k])).join('')+'</div>':
+ '<div class="delivery">'+balls.map((v,k)=>padKey('delivery',k,v,delivery,v)).join('')+'</div>'
+ const icon=batting?'<path d="M5 25 17 13l4 4L9 29H5zM19 15 29 5"/><circle cx="8" cy="8" r="3"/>':'<circle cx="16" cy="16" r="12"/><path d="M8 7q12 0 17 17M6 10q12 0 16 17"/>'
+ return '<div class="console '+(batting?'batting':'bowling')+'"><div class="padhead"><strong>'+(batting?'Batting':'Bowling')+'</strong><span id="choice">'+(batting?shots[shot]:balls[delivery]+' · '+['Leg','Middle','Off'][line])+'</span></div>'+
+ '<div class="deck">'+keys+'<div class="trigger"><button id="act" onclick="action()"><svg viewBox="0 0 32 32" aria-hidden="true">'+icon+'</svg><span id="verb">'+(batting?'Face ball':'Run up')+'</span></button>'+
+ (batting?padKey('shot',6,'↑ Loft',shot,'Loft'):'')+'</div></div>'+
+ (batting?'':'<div class="targets">'+target('line','Line',['Leg','Middle','Off'],line)+target('field','Field',['Even','Leg','Off'],field)+'</div>')+
+ '<div id="cue">'+(batting?'Choose a shot, then tap Face ball. Tap Swing or a shot in the green zone.':'Choose a ball and line. Tap Run up, then Release in the green zone.')+'</div></div>'
 }
 function action(){
  if(flight){
@@ -194,7 +227,10 @@ function action(){
  try{ctx??=new AudioContext();ctx.resume()}catch{}
  let bat=s.m.me===s.m.i.team
  flight={start:performance.now(),duration:1500-130*s.diff,type:bat?rand(11):delivery}
- $('#act').textContent=bat?'Swing!':'Release!'
+ $('#verb').textContent=bat?'Swing!':'Release!'
+ $('#act').classList.add('ready')
+ $('#cue').textContent=bat?'Tap a shot or Swing as the marker crosses green.':'Tap Release as the marker crosses green.'
+ if(!bat)for(const el of document.querySelectorAll('[data-pad]'))el.disabled=true
  $('#note').textContent=bat?balls[flight.type]:'Aim for green'
  function tick(t){
   let p=Math.max(0,(t-flight.start)/flight.duration)
@@ -222,21 +258,26 @@ function outcome(i,bat,arm,timing,type,stroke,side,venue,ai=false){
 }
 function resolveBall(p){
  cancelAnimationFrame(anim);flight.lock=true
+ $('#act').disabled=true
+ $('#verb').textContent='In play'
+ $('#cue').textContent='Delivery in progress'
  let m=s.m,i=m.i,bat=i.team===m.me,type=flight.type,stroke=bat?shot:rand(10),err=Math.abs(.5-p)
- let timing=bat?p:.5+Math.max(0,.27-err*.55+Math.random()*.22-.042*s.diff-(line===1?0:.025))
+ const lineMatch=line===0?[2,3,4,9].includes(stroke):line===2?[1,5,8].includes(stroke):[0,6,7].includes(stroke)
+ let timing=bat?p:.5+Math.max(0,.27-err*.55+Math.random()*.22-.042*s.diff+(lineMatch?-.045:.04))
  let e=outcome(i,squad(i.team)[i.on],squad(bowling())[armIndex(i)],timing,type,stroke,bat?rand(3):field,m.venue)
  if(!bat&&err>.35)e={extra:rand(3)?'WD':'NB'}
  if((i.free||e.extra)&&e.out)e={}
  let label=err<.045?'Perfect':err<.135?'Good':p<.5?'Early':'Late'
  $('#note').textContent=label+' · '+balls[type]+' · '+shots[stroke]
  let dir=[0,.7,-1,-.85,-.6,.9,.2,0,1,-.5][stroke]
- lastReplay={dir,power:(e.runs||0)*11,label:e.out||e.extra||(e.runs===6?'SIX':e.runs===4?'FOUR':String(e.runs||0)),bat}
+ lastReplay={dir,power:(e.runs||0)*11,label:e.out||e.extra||(e.runs===6?'SIX':e.runs===4?'FOUR':String(e.runs||0)),bat,aim:bat?0:line-1}
  animateShot(lastReplay,1,()=>{
   if(bat&&e.out==='LBW'&&m.review&&confirm('LBW · Use your review?')){
    if(rand(3)===0){e={};label='Overturned'}else{m.review--;label='Umpire upheld'}
   }
   if(bat&&[1,2].includes(e.runs)&&(!m.target||i.r+e.runs<m.target)){
-   $('.banner').innerHTML=btn('Hold '+e.runs,'finishRun(false)')+' '+btn('Risk +1','finishRun(true)','cta')
+   $('#cue').textContent='Stop or risk an extra run on the pitch.'
+   $('.banner').innerHTML=btn('Stop at '+e.runs,'finishRun(false)')+' '+btn('Run +1','finishRun(true)','cta')
    $('.banner').style.pointerEvents='auto'
    window.finishRun=risk=>{if(risk){if(rand(4)===0)e={out:'Run out'};else e.runs++}commit(e,label+' · '+shots[stroke]);show('Live')}
   }else{commit(e,label+' · '+shots[stroke]);show('Live')}
@@ -246,7 +287,7 @@ function animateShot(r,speed,end){
  const t0=performance.now()
  function tick(t){
   let f=(t-t0)*speed/760
-  if(!r.bat&&f<.6)move(f/.6)
+  if(!r.bat&&f<.6)move(f/.6,0,0,0,r.aim)
   else {move(1,Math.min(1,f-(r.bat?0:.6)),r.dir,r.power);$('.banner').textContent=r.label}
   if(f<(r.bat?1:1.6))anim=requestAnimationFrame(tick);else end()
  }
