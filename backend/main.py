@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import re
+import base64
+from collections import defaultdict, deque
 import time
 import uuid
 from typing import Any
@@ -36,7 +38,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -55,6 +57,9 @@ class ChatRequest(BaseModel):
     thread_id: str | None = None
     model: str | None = None
     use_memory: bool = False
+    mode: str = "standard"
+    attachment: str | None = Field(default=None, max_length=7000000)
+    filename: str = Field(default="attachment.pdf", max_length=200)
 
 
 def current_user(
@@ -154,6 +159,18 @@ async def supabase_request(method: str, path: str, firebase_token: str, *, param
         raise HTTPException(status_code=503, detail="VETER chat storage is temporarily unavailable.")
 
 
+class RenameRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+@app.patch("/v1/threads/{thread_id}")
+async def rename_thread(thread_id: uuid.UUID, payload: RenameRequest, user: dict = Depends(current_user), credentials: HTTPAuthorizationCredentials = Depends(bearer)):
+    await supabase_request("PATCH", "/rest/v1/ai_threads", credentials.credentials,
+        params={"id": f"eq.{thread_id}", "owner_uid": f"eq.{user['uid']}"},
+        json_body={"title": payload.title})
+    return {"ok": True}
+
+_requests = defaultdict(deque)
+
 @app.post("/v1/chat")
 async def chat(payload: ChatRequest, user: dict = Depends(current_user), credentials: HTTPAuthorizationCredentials = Depends(bearer)):
     direct_api = bool(CHAT_API_BASE and CHAT_API_KEY)
@@ -164,7 +181,48 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
             detail="VETER AI is online, but its AI provider is not connected. Configure the AI provider in Render Environment.",
         )
 
+    now_mono = time.monotonic()
+    for uid in list(_requests):
+        if not _requests[uid] or now_mono - _requests[uid][-1] > 60:
+            del _requests[uid]
+    bucket = _requests[user["uid"]]
+    while bucket and now_mono - bucket[0] > 60:
+        bucket.popleft()
+    if len(bucket) >= 10:
+        raise HTTPException(status_code=429, detail="Please wait a minute before sending more messages.")
+    bucket.append(now_mono)
     selected_model = CHAT_MODEL if direct_api else MODEL_NAME
+    extras = {}
+    if payload.mode != "standard" or payload.attachment:
+        if not direct_api or "openrouter.ai" not in CHAT_API_BASE:
+            raise HTTPException(status_code=400, detail="This feature requires OpenRouter.")
+        if payload.mode == "reason":
+            selected_model = os.getenv("VETER_REASON_MODEL", "")
+            if not selected_model:
+                raise HTTPException(status_code=503, detail="Reasoning model not configured.")
+        elif payload.mode == "search":
+            if os.getenv("VETER_ENABLE_SEARCH") != "1":
+                raise HTTPException(status_code=503, detail="Web search is not enabled by the administrator.")
+            extras["tools"] = [{"type": "openrouter:web_search"}]
+        elif payload.mode != "standard":
+            raise HTTPException(status_code=400, detail="Unsupported mode.")
+        if payload.attachment:
+            if os.getenv("VETER_ENABLE_UPLOADS") != "1":
+                raise HTTPException(status_code=503, detail="Uploads are not enabled by the administrator.")
+            header, sep, encoded = payload.attachment.partition(",")
+            if not sep or header not in ("data:image/png;base64", "data:image/jpeg;base64", "data:image/webp;base64", "data:application/pdf;base64"):
+                raise HTTPException(status_code=400, detail="Unsupported attachment.")
+            try:
+                raw = base64.b64decode(encoded, validate=True)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid attachment.")
+            if len(raw) > 5000000:
+                raise HTTPException(status_code=413, detail="Attachment exceeds 5 MB.")
+            if header.startswith("data:image"):
+                selected_model = os.getenv("VETER_VISION_MODEL", "")
+                if not selected_model:
+                    raise HTTPException(status_code=503, detail="Vision model not configured.")
+
     thread_id = payload.thread_id
     if thread_id:
         try:
@@ -243,6 +301,9 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
         messages.append({"role": "assistant", "content": "I will use only relevant context for the next question."})
     messages.extend(history)
     messages.append({"role": "user", "content": payload.content})
+    if payload.attachment:
+        part = {"type": "file", "file": {"filename": payload.filename, "file_data": payload.attachment}} if payload.attachment.startswith("data:application/pdf") else {"type": "image_url", "image_url": {"url": payload.attachment}}
+        messages[-1]["content"] = [{"type": "text", "text": payload.content}, part]
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
             if direct_api:
@@ -255,11 +316,21 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
                         "stream": False,
                         "temperature": 0.5,
                         "max_tokens": 2048,
+                        **extras,
                     },
                 )
                 response.raise_for_status()
                 result = response.json()
-                answer = (result.get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+                message = (result.get("choices") or [{}])[0].get("message", {})
+                answer = (message.get("content") or "").strip()
+                sources = []
+                for annotation in message.get("annotations") or []:
+                    citation = annotation.get("url_citation") or {}
+                    url = citation.get("url", "")
+                    if isinstance(url, str) and url.startswith("https://") and url not in sources:
+                        sources.append(url)
+                if sources:
+                    answer += "\n\nSources:\n" + "\n".join(sources[:10])
             else:
                 response = await client.post(
                     f"{MODEL_URL}/api/chat",
