@@ -128,7 +128,7 @@ async function startPresence() {
   await presenceChannel.subscribe(async state => { if (state === "SUBSCRIBED") await presenceChannel.track({uid:me.uid,online_at:new Date().toISOString()}); });
 }
 function showSignedOut() {
-  shortRequest++;shortQueue=[];stopShorts();clearShortSelection();
+  shortRequest++;shortQueue=[];priorRound=nextRound=null;stopShorts();clearShortSelection();
   $("social-welcome").hidden = false;
   $("join").hidden = false;
   $("social-safety-public").hidden = false;
@@ -515,6 +515,7 @@ async function publishShort(event){
   status(friendly(e),true);
  }finally{button.disabled=false;}
 }
+let priorRound=null,nextRound=null;
 let shortQueue=[],shortIndex=0,shortRequest=0,lastShort="",shortObserver;
 function shuffledShorts(rows,previous){
  const result=[...new Map(rows.map(row=>[row.id,row])).values()];
@@ -542,6 +543,7 @@ async function loadShorts(){
  const host=$("shorts-feed");
  if(!me||$("view-shorts").hidden||$("social-app").hidden)return;
  const request=++shortRequest,uid=me.uid;
+ priorRound=nextRound=null;
  stopShorts();shortQueue=[];
  host.innerHTML='<p class="empty-state">Finding Shorts…</p>';
  try{
@@ -581,7 +583,15 @@ async function loadShorts(){
 function displayShort(index){
  if(!shortQueue.length)return;
  stopShorts();
- if(index>=shortQueue.length){shortQueue=shuffledShorts(shortQueue,lastShort);index=0}
+ if(index>=shortQueue.length){
+   priorRound=shortQueue;
+   shortQueue=nextRound||shuffledShorts(shortQueue,lastShort);
+   nextRound=null;index=0;
+ }else if(index<0){
+   nextRound=shortQueue;
+   shortQueue=priorRound||shuffledShorts(shortQueue,lastShort).reverse();
+   priorRound=null;index=shortQueue.length-1;
+ }
  shortIndex=index<0?shortQueue.length-1:index;
  const s=shortQueue[shortIndex],p=s.person,mine=s.mine,url=s.url;
  lastShort=s.id;
@@ -591,7 +601,8 @@ function displayShort(index){
  host.innerHTML='<article class="short-card" data-short-id="'+esc(s.id)+'"><video class="short-player" muted src="'+esc(url)+'" controls playsinline preload="metadata" aria-label="Community Short"></video><div class="short-overlay"><div class="short-author"><img src="'+avatar(p)+'" alt=""><div><b>'+esc(p.display_name)+'</b><small>@'+esc(p.username||"veter-member")+'</small></div>'+(s.author_uid===me.uid?'<button data-delete-short="'+esc(s.id)+'" data-path="'+esc(s.video_path)+'">Delete</button>':(s.following?'<span class="short-following">Following</span>':'<button data-follow-short="'+esc(s.author_uid)+'">＋ Follow</button>'))+'</div><p>'+esc(s.caption)+'</p><div class="short-actions"><button data-like-short="'+esc(s.id)+'" class="'+(mine?'liked':'')+'">'+(mine?'♥':'♡')+' '+s.count+'</button><small>'+new Date(s.created_at).toLocaleDateString()+'</small></div></div></article>';
  const player=host.querySelector("video");
  player.muted=true;
- player.onended=()=>displayShort(shortIndex+1);
+ player.classList.toggle("single-short",shortQueue.length===1);
+ player.onended=()=>{if(shortQueue.length>1)displayShort(shortIndex+1)};
  player.onerror=()=>{
    if(!player.isConnected)return;
    $("short-position").textContent="Video unavailable · Try another";
@@ -610,24 +621,10 @@ function displayShort(index){
 }
 $("short-prev").onclick=()=>displayShort(shortIndex-1);
 $("short-next").onclick=()=>displayShort(shortIndex+1);
-let swipeStart;
-$("shorts-feed").addEventListener("touchstart",e=>{
- swipeStart=e.touches.length===1&&e.target.matches("video")?e.touches[0]:null;
-},{passive:true});
-$("shorts-feed").addEventListener("touchend",e=>{
- if(!swipeStart)return;
- const end=e.changedTouches[0],dy=swipeStart.clientY-end.clientY,dx=swipeStart.clientX-end.clientX;
- swipeStart=null;
- if(Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)&&shortQueue.length>1)displayShort(shortIndex+Math.sign(dy));
-});
-document.addEventListener("keydown",e=>{
- if($("social-app").hidden||$("view-shorts").hidden||shortQueue.length<2||e.target.closest("input,textarea,select,video,[contenteditable]"))return;
- if(["ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();displayShort(shortIndex+(e.key==="ArrowUp"?-1:1))}
-});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)$("shorts-feed").querySelector("video")?.pause()});
 $("watch-shorts").onclick=e=>{
  if($("social-app").hidden)return;
- e.preventDefault();switchView("shorts");$("view-shorts").scrollIntoView({block:"start"});
+ e.preventDefault();switchView("shorts");
 };
 async function toggleShortLike(id){
  const item=shortQueue.find(s=>String(s.id)===id);if(!item)return;
@@ -649,13 +646,16 @@ async function deleteShort(id,path){
 
 function switchView(name) {
   if(!name)return;
-  if(name!=="shorts"){shortRequest++;shortQueue=[];stopShorts()}
+  if(name!=="shorts"){shortRequest++;shortQueue=[];priorRound=nextRound=null;stopShorts()}
   if(name==="shorts")history.replaceState(null,"","#shorts");
   else if(location.hash==="#shorts")history.replaceState(null,"",location.pathname+location.search);
   document.querySelectorAll(".social-tab").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   document.querySelectorAll(".social-view").forEach(v => v.hidden = v.id !== "view-" + name);
   if (name === "feed") loadFeed();
-  if (name === "shorts") loadShorts();
+  if (name === "shorts") {
+    loadShorts();
+    requestAnimationFrame(()=>$("view-shorts").scrollIntoView({block:"start",behavior:"instant"}));
+  }
   if (name === "chats") loadConversations();
   if (name === "dating") loadDating();
   if (name === "discover") loadPeople();

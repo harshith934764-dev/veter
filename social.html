@@ -7,8 +7,8 @@
 <link rel="canonical" href="https://theveter.in/social.html">
 <link rel="stylesheet" href="/premium.css?v=2">
 <link rel="stylesheet" href="/assets/css/social.css">
-<link rel="stylesheet" href="/assets/css/social-clean.css?v=3">
-<script type="module" src="/assets/js/social-scenes.js?v=2"></script>
+<link rel="stylesheet" href="/assets/css/social-clean.css?v=4">
+<script type="module" src="/assets/js/social-scenes.js?v=4"></script>
 <title>Veter Social — Connect & Chat</title>
   <script src="/veter-loader.js?v=1" defer></script>
 </head>
@@ -21,11 +21,12 @@
 <main>
 <div class="social-entry">
 <section id="social-welcome">
-<div class="scene" id="shorts">
+<div class="scene" id="shorts" role="region" aria-label="Veter Originals" tabindex="0">
 <canvas width="840" height="1080" aria-label="Animated landscape"></canvas>
 <span class="scene-label">VETER ORIGINALS</span>
-<div class="scene-bottom"><div><small>Shorts</small><h2 class="scene-name">Afterglow</h2></div>
-<button type="button" class="scene-play" aria-label="Pause animation">Ⅱ</button><button class="scene-next" type="button" aria-label="Next Short">→</button></div>
+<div class="scene-bottom"><div><small class="move-tip"><span>Swipe up for next</span><span>Scroll or use ↑ ↓</span></small><h2 class="scene-name" aria-live="polite">Afterglow</h2></div>
+<button type="button" class="scene-play" aria-label="Pause animation">Ⅱ</button></div>
+<div class="scene-arrows"><button class="scene-prev" type="button" aria-label="Previous Short">↑</button><button class="scene-next" type="button" aria-label="Next Short">↓</button></div>
 </div>
 </section>
 <section id="join">
@@ -98,8 +99,8 @@
 <div class="short-upload-footer"><small id="short-file-info">MP4, WebM or MOV · up to 100 MB · 90 seconds max</small><button type="submit" class="social-primary" id="short-publish">Upload Short</button></div>
 </form>
 </details>
-<div class="reel-nav"><button id="short-prev" aria-label="Previous Short">↑</button><span id="short-position" role="status"></span><button id="short-next" aria-label="Next Short">↓</button></div>
-<div id="shorts-feed" class="shorts-feed" aria-live="polite"><p class="empty-state">Sign in to see Veter Shorts.</p></div>
+<div class="reel-stage"><div class="reel-nav"><button id="short-prev" aria-label="Previous Short">↑</button><span id="short-position" role="status"></span><button id="short-next" aria-label="Next Short">↓</button></div>
+<div id="shorts-feed" class="shorts-feed" tabindex="0" role="region" aria-label="Community Shorts" aria-live="polite"><p class="empty-state">Sign in to see Veter Shorts.</p></div></div>
 </section>
 <section class="social-view" id="view-vibes" hidden>
  <div class="social-view-head"><div><div class="social-kicker">YOUR MOMENTS · 24 HOURS</div><h2>✨ Veter Vibes</h2><p>Share a moment with your people. Stories expire after 24 hours and move to your private archive.</p></div><button class="small-action" id="vibe-archive-toggle" type="button">📦 My archive</button></div>
@@ -192,5 +193,5 @@
 <section id="social-safety-public"><details><summary>Privacy and safety</summary><p>You can leave a chat, block a member or report a post. Keep passwords, verification codes and financial details private.</p></details></section>
 </main>
 <footer class="social-footer"><a class="logo" href="/">Veter<span>.</span></a><span>© 2026 Veter Social · Built for respectful connections.</span><a href="/community.html">Community</a></footer>
-<script type="module" src="/assets/js/social.js?v=discover2"></script>
+<script type="module" src="/assets/js/social.js?v=discover4"></script>
 </body></html>

@@ -68,13 +68,25 @@ function draw(t){
    }
  }
 }
-function change(){
+const past=[],future=[];
+function change(direction=1){
+ if(index!==-1){
+   const history=direction===1?past:future;
+   history.push(index);
+   if(history.length>80)history.shift();
+ }
+ const replay=direction===1?future:past;
+ if(replay.length)index=replay.pop();
+ else{
  if(!bag.length){
    bag=palettes.map((_,i)=>i);
    for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
    if(bag.at(-1)===index)bag.reverse();
  }
- index=bag.pop();elapsed=0;
+ if(bag.at(-1)===index && bag.length>1)bag.reverse();
+ index=bag.pop();
+ }
+ elapsed=0;
  scene.querySelector(".scene-name").textContent=palettes[index][0];
  draw(0);
 }
@@ -93,7 +105,68 @@ function sync(){
  if(!paused&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
 }
 play.onclick=()=>{paused=!paused;sync()};
-scene.querySelector(".scene-next").onclick=change;
+scene.querySelector(".scene-next").onclick=()=>change(1);
+scene.querySelector(".scene-prev").onclick=()=>change(-1);
 document.addEventListener("visibilitychange",sync);
 change();sync();
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(scene);
+
+// One navigation action per touch or trackpad gesture, shared by both players.
+const feed=document.querySelector("#shorts-feed");
+function currentPlayer(){
+ if(scene.getClientRects().length)return scene;
+ if(feed.querySelector(".short-player")&&feed.getClientRects().length)return feed;
+ return null;
+}
+function move(player,step){
+ const next=step>0;
+ const button=player===scene
+   ?scene.querySelector(next?".scene-next":".scene-prev")
+   :document.getElementById(next?"short-next":"short-prev");
+ if(button.disabled)return false;
+ button.click();
+ return true;
+}
+function bindNavigation(player){
+ let touch=null,total=0,lastWheel=-Infinity,locked=false;
+ const onMedia=target=>player===scene ? !target.closest("button") : target.matches(".short-player:not(.single-short)");
+ player.addEventListener("touchstart",event=>{
+   touch=event.touches.length===1&&onMedia(event.target)?event.touches[0]:null;
+ },{passive:true});
+ player.addEventListener("touchcancel",()=>{touch=null},{passive:true});
+ player.addEventListener("touchend",event=>{
+   const start=touch;touch=null;
+   if(!start||event.touches.length||player!==currentPlayer())return;
+   const end=event.changedTouches[0],dy=start.clientY-end.clientY,dx=start.clientX-end.clientX;
+   if(Math.abs(dy)>=42&&Math.abs(dy)>Math.abs(dx)*1.25){
+     if(move(player,dy)&&event.cancelable)event.preventDefault();
+   }
+ },{passive:false});
+ player.addEventListener("wheel",event=>{
+   if(event.ctrlKey||event.metaKey||event.shiftKey||!onMedia(event.target)||
+      player!==currentPlayer()||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+   const rect=event.target.getBoundingClientRect();
+   if(rect.bottom<innerHeight*.32||rect.top>innerHeight*.68)return;
+   event.preventDefault();
+   const now=performance.now();
+   if(now-lastWheel>180||Math.sign(total)!==Math.sign(event.deltaY)){
+     total=0;locked=false;
+   }
+   lastWheel=now;
+   if(locked)return;
+   total+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
+   if(Math.abs(total)>=36)locked=move(player,total);
+ },{passive:false});
+}
+bindNavigation(scene);
+bindNavigation(feed);
+document.addEventListener("keydown",event=>{
+ if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+    !["ArrowUp","ArrowDown"].includes(event.key)||
+    event.target.closest("input,textarea,select,[contenteditable],video,[role=slider]"))return;
+ const player=currentPlayer();
+ if(!player)return;
+ const rect=player.getBoundingClientRect();
+ if(rect.bottom<60||rect.top>innerHeight-60)return;
+ if(move(player,event.key==="ArrowDown"?1:-1))event.preventDefault();
+});

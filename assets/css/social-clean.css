@@ -90,3 +90,56 @@ body.social-page #shorts .scene-bottom button:hover,body.social-page #view-short
 #social-app .social-main button:not(.social-primary):not(.social-tab){border-radius:12px!important}
 #social-app .social-main button:disabled{opacity:.56}
 #social-app .social-sidebar .social-tab{letter-spacing:0!important}
+
+/* Shorts controls remain beside the media and clear of native playback controls. */
+#shorts{touch-action:pan-x pinch-zoom}
+#shorts .scene-bottom{pointer-events:none}
+#shorts .scene-play{pointer-events:auto}
+#shorts .scene-arrows,#view-shorts .reel-nav{
+ position:absolute;z-index:2;right:12px;top:50%;transform:translateY(-50%);
+ display:flex;flex-direction:column;gap:10px;margin:0
+}
+body.social-page #shorts .scene-arrows button,
+body.social-page #social-app #view-shorts .reel-nav button{
+ display:grid!important;place-items:center;width:48px!important;height:48px!important;
+ padding:0!important;border-radius:50%!important;cursor:pointer;
+ background:#0b1428cf!important;border:1px solid #ffffff78!important;
+ color:white!important;font:600 23px/1 system-ui!important;touch-action:manipulation
+}
+body.social-page #shorts .scene-arrows button:hover,
+body.social-page #social-app #view-shorts .reel-nav button:hover{background:#135d52!important}
+#shorts .move-tip span:first-child{display:none}
+#view-shorts{scroll-margin-top:0}
+#view-shorts .reel-stage{position:relative;max-width:440px;margin:auto}
+#view-shorts .reel-nav:not(:has(+ #shorts-feed .short-card)){display:none}
+#view-shorts .reel-nav:not(:has(button:enabled)){display:none}
+#view-shorts .reel-nav{transform:none;top:0;right:0;left:0;height:min(61dvh,660px);align-items:flex-end;justify-content:center;pointer-events:none;padding:12px}
+#view-shorts .reel-nav button{pointer-events:auto}
+#short-position{position:absolute;top:12px;left:12px;background:#0b1428c9;color:#fff;border-radius:16px;padding:5px 11px;font-size:12px}
+#shorts-feed .short-player.single-short{touch-action:auto}
+#shorts-feed .short-author>div{min-width:0;overflow-wrap:anywhere}
+#shorts-feed .short-author button{flex-shrink:0}
+#shorts-feed .short-card{touch-action:auto}
+@media(min-width:1050px){
+ #view-shorts .reel-nav{right:-76px;padding-right:0}
+}
+@media(pointer:coarse),(max-width:700px){
+ #shorts .move-tip span:first-child{display:inline}
+ #shorts .move-tip span:last-child{display:none}
+ #social-welcome #shorts{aspect-ratio:1.2;max-height:48dvh;min-height:238px}
+ #shorts .scene-bottom{padding:36px 14px 12px}
+ #shorts .scene-arrows{right:10px;gap:6px}
+ #shorts .scene-bottom .scene-name{font-size:23px;line-height:1.15}
+ #social-app .social-sidebar{scrollbar-width:none;overscroll-behavior-inline:contain}
+ #social-app .social-sidebar .social-tab{padding:10px 12px!important}
+ #social-app .social-main{padding:12px}
+ #view-shorts .upload-drawer{margin:8px 0}
+ #view-shorts .upload-drawer summary{padding:8px 0}
+ #view-shorts .reel-nav{padding-right:8px}
+ #view-shorts{padding-bottom:env(safe-area-inset-bottom)}
+ #join input,#social-app input,#social-app textarea{font-size:16px!important}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #shorts-feed .short-player,#view-shorts .reel-nav{height:74dvh}
+ #social-welcome #shorts{min-height:242px}
+}
