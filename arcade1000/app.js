@@ -91,7 +91,7 @@ function notify(event){
  if(event==='win'||event==='loss'){
   playing=false;store.bests[item.id]=Math.max(store.bests[item.id]||0,s.score);
   if(s.win)store.wins[item.id]=true;
-  save();stats();cover(s.win?'Mission cleared':'Try again',s.score+' points · '+s.hits+' hits · '+s.errors+' misses','Play again');
+  save();stats();hud();cover(s.win?'Mission cleared':'Try again',s.score+' points · '+s.hits+' hits · '+s.errors+' misses','Play again');
  }else{
   $('status').textContent=event==='hit'?'Nice!  ×'+s.streak:'Miss · Try the next one';
   stamp=s.t;
