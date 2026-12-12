@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import { ArrowRight, Code2, GraduationCap, Lightbulb } from "lucide-react";
+import { ArrowRight, Terminal, Code2, GraduationCap, Lightbulb } from "lucide-react";
 
 export default function Ask(){
   const field = useRef<HTMLTextAreaElement>(null);
@@ -25,6 +25,10 @@ export default function Ask(){
         try { sessionStorage.setItem("veter-first",field.current?.value.trim() || "") } catch { return window.alert("Enable browser storage to transfer your draft.") }
         location.assign("/veter-ai.html#build")
       }}><Code2/>Build an app</button>
+      <button onClick={()=>{
+        try { sessionStorage.setItem("veter-first",field.current?.value.trim() || "") } catch { return window.alert("Enable browser storage to transfer your draft.") }
+        location.assign("/veter-ai.html#code")
+      }}><Terminal/>Code a project</button>
       <button onClick={()=>pick("Explain SQL joins using a small example and quiz me afterwards.")}><GraduationCap/>Learn SQL</button>
       <button onClick={()=>pick("Suggest three original ideas for a weekend web project.")}><Lightbulb/>Brainstorm</button>
     </div>
