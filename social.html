@@ -2,44 +2,42 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070b16">
+<meta name="theme-color" content="#0c111b">
 <meta name="description" content="Meet people and chat safely with Veter Social.">
 <link rel="canonical" href="https://theveter.in/social.html">
 <link rel="stylesheet" href="/premium.css?v=2">
 <link rel="stylesheet" href="/assets/css/social.css">
+<link rel="stylesheet" href="/assets/css/social-clean.css?v=2">
+<script type="module" src="/assets/js/social-scenes.js?v=2"></script>
 <title>Veter Social — Connect & Chat</title>
   <script src="/veter-loader.js?v=1" defer></script>
 </head>
 <body class="social-page">
 <header><nav class="social-nav" aria-label="Main navigation">
-<a class="logo" href="/">Veter<span>.</span></a>
-<div class="social-nav-links"><a href="/">Home</a><a href="/community.html">Community</a><a class="active" href="/social.html">Social</a><a href="/veter-ai.html">Veter AI</a></div>
-<a class="nav-cta" href="#social-app">Open Social ↗</a>
+<a class="logo" href="/">Veter<span> Social</span></a>
+<div class="social-nav-links"><a href="/">Home</a><a href="/community.html">Community</a><a href="/veter-ai.html">Veter AI</a></div>
+<a class="nav-cta" id="watch-shorts" href="#shorts">▷ Shorts</a>
 </nav></header>
 <main>
-<section class="social-hero" id="social-welcome">
-<div class="social-hero-copy">
-<div class="social-kicker"><span class="pulse-dot"></span> VETER SOCIAL</div>
-<h1>Meet beyond<br><span>your borders.</span></h1>
-<p>Create your profile, discover people and start real conversations around the world.</p>
-<div class="hero-actions"><a class="social-primary" href="#join">Get started →</a><a class="social-secondary" href="#social-app">Explore features</a></div>
-<div class="social-proof"><span>🌍</span><span>One world. Many perspectives.</span></div>
+<div class="social-entry">
+<section id="social-welcome">
+<div class="scene" id="shorts">
+<canvas width="840" height="1080" aria-label="Animated landscape"></canvas>
+<span class="scene-label">VETER ORIGINALS</span>
+<div class="scene-bottom"><div><small>Shorts</small><h2 class="scene-name">Afterglow</h2></div>
+<button type="button" class="scene-play" aria-label="Pause animation">Ⅱ</button><button class="scene-next" type="button" aria-label="Next Short">→</button></div>
 </div>
-<div class="world-card"><div class="world-globe">🌍</div><div class="world-caption">A global community, growing together</div></div>
 </section>
-
-<section class="social-join-section" id="join">
-<div class="join-panel">
-<div class="social-kicker">YOUR ACCOUNT</div>
-<h2>Welcome to<br><span>Veter Social.</span></h2>
-<p>Use Google to create an account or return to your existing account. The same Google account signs you back in.</p>
+<section id="join">
+<h1>Welcome to <br>Veter Social<span>.</span></h1>
+<p>Share a Short, discover people and chat with friends.</p>
 <div class="auth-preview" id="auth-panel">
 <button class="auth-button google-auth" id="google-sign-in" type="button"><span class="google-mark">G</span> Continue with Google <span class="auth-arrow">→</span></button>
-<div class="auth-divider"><span>OR USE YOUR PHONE</span></div>
+<div class="auth-divider"><span>or use your phone</span></div>
 <form id="phone-send-form" class="phone-login-form">
-<label for="phone-number">Mobile number (include country code)</label>
+<label for="phone-number">Mobile number with country code</label>
 <input id="phone-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required>
-<button class="auth-button phone-auth" id="phone-send-code" type="submit">📱 Send SMS code <span class="auth-arrow">→</span></button>
+<button class="auth-button phone-auth" id="phone-send-code" type="submit">Send SMS code <span class="auth-arrow">→</span></button>
 <div id="phone-recaptcha"></div>
 </form>
 <form id="phone-verify-form" class="phone-login-form" hidden>
@@ -49,28 +47,26 @@
 </form>
 <div class="prototype-notice" id="auth-status" role="status" aria-live="polite">Sign in with Google or your mobile number.</div>
 </div>
-</div>
-<div class="join-side"><div class="join-side-mark">V<span>.</span></div><p class="join-quote">“A stranger is just a friend you haven't met yet.”</p><div class="join-side-line"></div><span class="join-side-label">VETER SOCIAL · CONNECT GLOBALLY</span></div>
 </section>
-
+</div>
 <section class="social-app-shell" id="social-app" hidden>
 <aside class="social-sidebar">
 <div class="social-me"><img id="my-avatar" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><div><b id="my-name">Your profile</b><small id="my-email"></small></div></div>
-<button class="social-tab active" data-view="discover">🌍 Explore</button>
-<button class="social-tab" data-view="following">➕ Following <span id="following-count"></span></button>
-<button class="social-tab" data-view="feed">📰 Community feed</button>
-<button class="social-tab" data-view="shorts">▶ Veter Shorts <span class="ai-pill">NEW</span></button>
-<button class="social-tab" data-view="vibes">✨ Veter Vibes <span id="vibe-count"></span></button>
-<button class="social-tab" data-view="friends">👥 Friends <span id="friend-count"></span></button>
-<button class="social-tab" data-view="notifications">🔔 Notifications <span id="notification-count"></span></button>
-<button class="social-tab" data-view="saved">🔖 Saved posts</button>
-<button class="social-tab" data-view="chats">💬 My chats <span id="chat-count"></span></button>
-<button class="social-tab" data-view="dating">❤️ Dating <span class="ai-pill">18+</span></button>
-<button class="social-tab" data-view="ai">🤖 AI Companions <span class="ai-pill">NEW</span></button><a class="social-tab" href="/veter-ai.html">✨ Open Veter AI</a>
+<button class="social-tab active" data-view="discover">Explore</button>
+<button class="social-tab" data-view="shorts">Shorts</button>
+<button class="social-tab" data-view="following">Following <span id="following-count"></span></button>
+<button class="social-tab" data-view="feed">Feed</button>
+<button class="social-tab" data-view="vibes">Vibes <span id="vibe-count"></span></button>
+<button class="social-tab" data-view="friends">Friends <span id="friend-count"></span></button>
+<button class="social-tab" data-view="notifications">Notifications <span id="notification-count"></span></button>
+<button class="social-tab" data-view="saved">Saved posts</button>
+<button class="social-tab" data-view="chats">My chats <span id="chat-count"></span></button>
+<button class="social-tab" data-view="dating">Dating <span class="ai-pill">18+</span></button>
+<button class="social-tab" data-view="ai">AI companions</button><a class="social-tab" href="/veter-ai.html">Open Veter AI</a>
 
-<button class="social-tab" data-view="groups">👥 Group chats</button>
-<button class="social-tab" data-view="profile">👤 Edit profile</button>
-<button class="social-tab" data-view="safety">🛡️ Safety</button>
+<button class="social-tab" data-view="groups">Group chats</button>
+<button class="social-tab" data-view="profile">Edit profile</button>
+<button class="social-tab" data-view="safety">Safety</button>
 <button class="social-theme-toggle" id="theme-toggle" type="button">☀️ Light mode</button>
 <button class="social-signout" id="sign-out">Sign out</button>
 </aside>
@@ -93,13 +89,16 @@
 
 </section>
 <section class="social-view shorts-view" id="view-shorts" hidden>
-<div class="social-view-head"><div><div class="social-kicker">VETER ORIGINALS + COMMUNITY</div><h2>Veter Shorts</h2><p>Real videos from real members. Upload your own vertical video and discover creators.</p></div><button class="small-action" id="shorts-refresh" type="button">↻ Refresh</button></div>
+<div class="reel-top"><h2>Shorts</h2><button class="small-action" id="shorts-refresh" type="button">Shuffle</button></div>
+<details class="upload-drawer"><summary>＋ Upload a Short</summary>
 <form id="short-upload-form" class="short-upload-form">
 <label class="short-file-label" for="short-video-file">＋ Choose a video</label><input id="short-video-file" type="file" accept="video/mp4,video/webm,video/quicktime" required>
 <div id="short-video-preview" class="short-video-preview" hidden></div>
 <textarea id="short-caption" maxlength="500" rows="2" placeholder="Add a caption, topic or #hashtag…"></textarea>
 <div class="short-upload-footer"><small id="short-file-info">MP4, WebM or MOV · up to 100 MB · 90 seconds max</small><button type="submit" class="social-primary" id="short-publish">Upload Short</button></div>
 </form>
+</details>
+<div class="reel-nav"><button id="short-prev" aria-label="Previous Short">↑</button><span id="short-position" role="status"></span><button id="short-next" aria-label="Next Short">↓</button></div>
 <div id="shorts-feed" class="shorts-feed" aria-live="polite"><p class="empty-state">Sign in to see Veter Shorts.</p></div>
 </section>
 <section class="social-view" id="view-vibes" hidden>
@@ -190,8 +189,8 @@
 </section>
 </div>
 </section>
-<section class="social-safety" id="social-safety-public"><div><div class="social-kicker">SAFETY IS NOT OPTIONAL</div><h2>Good conversations<br>need <span>good boundaries.</span></h2></div><div class="safety-points"><p><b>01</b> You choose when to continue or leave a chat.</p><p><b>02</b> Block and report tools help protect the community.</p><p><b>03</b> Private contact details stay private.</p><p><b>04</b> Never share passwords or verification codes.</p></div></section>
+<section id="social-safety-public"><details><summary>Privacy and safety</summary><p>You can leave a chat, block a member or report a post. Keep passwords, verification codes and financial details private.</p></details></section>
 </main>
 <footer class="social-footer"><a class="logo" href="/">Veter<span>.</span></a><span>© 2026 Veter Social · Built for respectful connections.</span><a href="/community.html">Community</a></footer>
-<script type="module" src="/assets/js/social.js"></script>
+<script type="module" src="/assets/js/social.js?v=discover2"></script>
 </body></html>
