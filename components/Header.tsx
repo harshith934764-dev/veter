@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 const links = [
-  { label: "Explore", href: "/#explore" },
+  { label: "Games", href: "/play.html" },
   { label: "Language", href: "/veter-programming-language.html" },
   { label: "AI", href: "/veter-ai.html" },
   { label: "VETER OS", href: "/veteros.html" },
-  { label: "Arcade", href: "/games.html" },
+  { label: "Classic", href: "/classic.html" },
   { label: "Docs", href: "/docs.html" },
 ];
 
@@ -19,7 +19,7 @@ export default function Header() {
         </Link>
         <div className="nav-links">
           {links.map((item) => (
-            <Link key={item.href} href={item.href}>{item.label}</Link>
+            <a key={item.href} href={item.href}>{item.label}</a>
           ))}
         </div>
         <Link href="/downloads.html" className="nav-cta">
@@ -29,3 +29,4 @@ export default function Header() {
     </header>
   );
 }
+

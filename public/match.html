@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick match | VETER</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(94%,820px);background:#021f28;color:#e2fff7;font:16px/1.5 Arial,sans-serif;text-align:center}
+nav,header,section{display:flex;align-items:center;justify-content:space-between}
+nav{padding:18px 0;border-bottom:1px solid #214550}
+a{color:#88f9dc;text-decoration:none;padding:6px}
+header{margin-top:20px}
+h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.05em;margin:0}
+p{color:#c4e4de;margin:12px auto}
+section{background:#103540;padding:12px 16px;border-radius:16px 16px 0 0;font-weight:bold;font-size:clamp(13px,3vw,18px)}
+svg{width:100%;display:block;border-radius:0 0 16px 16px;touch-action:manipulation}
+button{border:0;border-radius:12px;color:#08222a;background:#ff86a6;padding:15px;font:bold 18px Arial;width:min(100%,390px);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.7}
+#message{font-weight:bold;color:#93f7de;min-height:24px}
+small{display:block;margin:14px;color:#a3c0c0}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<nav><a href="/play.html">← Games</a><a href="/">VETER.</a><a id="switch"></a></nav>
+<header><h1></h1><span id="best"></span></header>
+<p id="how"></p>
+<section><span id="score"></span><span id="round"></span><span id="target"></span></section>
+<svg viewBox="0 0 720 360" aria-label="Match field" role="img">
+<defs>
+<pattern id="grass" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#168466"/><rect width="60" height="120" fill="#12795d"/></pattern>
+<pattern id="net" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14V0H14" fill="none" stroke="#ffffff80"/></pattern>
+<pattern id="stands" width="26" height="20" patternUnits="userSpaceOnUse"><circle cx="6" cy="4" r="3" fill="#75c4ba"/><circle cx="18" cy="13" r="3" fill="#f595aa"/></pattern>
+</defs>
+<rect width="720" height="360" fill="url(#grass)"/>
+<path fill="#093348" d="M0 0H720V86H0Z"/><path fill="url(#stands)" d="M0 0H720V76H0Z"/>
+<g id="pitch">
+<path fill="#d5ab74" d="M294 86H426L520 360H200Z"/>
+<path stroke="white" stroke-width="4" d="M288 110H432M220 310H500"/>
+<path stroke="#fad684" stroke-width="6" d="M348 92V34H372V92M360 92V34M337 354V281H383V354M360 354V281"/>
+<path stroke="#fff" stroke-width="3" fill="#41ffbb99" d="M236 240H484L494 274H226Z"/>
+<path stroke="#fff" stroke-width="4" stroke-dasharray="10" d="M240 257H480"/>
+<g id="bat" transform="rotate(-40 482 300)"><rect x="474" y="254" width="16" height="80" rx="6" fill="#132639"/><rect x="461" y="142" width="42" height="125" rx="8" fill="#ffe2ad"/><path stroke="#eb5464" stroke-width="16" d="M461 225H503"/></g>
+</g>
+<g id="goal">
+<rect x="108" y="46" width="504" height="147" fill="#082739aa"/>
+<rect x="108" y="46" width="504" height="147" fill="url(#net)" stroke="#fff" stroke-width="9"/>
+<path d="M0 240H720M70 193L0 300M650 193L720 300" stroke="#fff" stroke-width="4" fill="none"/>
+<g id="keeper" stroke-linecap="round">
+<path d="M-24 182L0 144L24 182" fill="none" stroke="#132339" stroke-width="18"/>
+<path d="M-55 95L0 121L55 95M0 121V143" stroke="#ffbc47" stroke-width="23" fill="none"/>
+<circle cy="91" r="16" fill="#ad623e"/><path d="M-55 95h1M55 95h1" stroke="white" stroke-width="20"/>
+</g>
+<g id="aim" stroke="#afff64" stroke-width="5" fill="none"><circle r="20"/><path d="M-30 0H30M0 -30V30"/></g>
+</g>
+<image id="ball" width="50" height="50" x="-25" y="-25"/>
+</svg>
+<p role="status" id="message"></p>
+<button id="action">Start match</button>
+<small>Tap the button or press Space</small>
+<script src="/quick-match.js"></script>
+</body></html>
