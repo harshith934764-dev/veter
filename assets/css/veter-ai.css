@@ -54,3 +54,17 @@ header,footer,.card,.feature,.game,.ai-sidebar,.ai-composer{background-color:#10
 :root[data-theme="light"] .ai-chart figcaption,:root[data-theme="light"] .ai-chart summary{color:#16803d}
 
 .ai-code-block{margin:14px 0;border:1px solid var(--studio-line);border-radius:12px;overflow:hidden;white-space:normal;background:var(--studio-panel)}.ai-code-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;color:var(--studio-muted);font-size:12px;border-bottom:1px solid var(--studio-line)}.ai-code-copy{background:transparent;border:0;color:var(--studio-text);font:inherit;cursor:pointer;padding:5px 8px;border-radius:6px}.ai-code-copy:hover,.ai-code-copy:focus-visible{background:var(--studio-line)}.ai-code-block pre{margin:0!important;border-radius:0!important;padding:16px!important;white-space:pre!important;overflow-x:auto}.ai-code-block pre code{background:transparent!important;color:inherit!important;padding:0!important;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+
+
+.app-card,.app-preview{background:var(--studio-panel);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:18px;padding:18px;white-space:normal;overflow-wrap:anywhere}
+.app-card strong,.app-card small{display:block;margin-bottom:10px}
+.app-card small{color:var(--studio-muted)}
+.app-card div,.app-preview>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-card button,.app-preview button{cursor:pointer;border:1px solid var(--studio-line);background:transparent;color:inherit;font:inherit;font-size:13px;padding:8px 12px;border-radius:10px}
+.app-card div button:first-child,.app-preview button:last-child,#build-app[aria-pressed=true]{background:#97f4bb!important;color:#063820!important;border-color:transparent!important}
+.app-card summary{cursor:pointer;margin:12px 0 0;font-size:13px}
+.app-card pre{max-height:40vh;overflow:auto}
+.app-preview[open]{width:min(1200px,96vw);height:92dvh;display:flex;flex-direction:column;gap:12px;padding:12px}
+.app-preview::backdrop{background:#04090ddd}
+.app-preview strong{margin-right:auto}
+.app-preview iframe{flex:1;width:100%;min-height:0;background:white;border:none;border-radius:10px}
