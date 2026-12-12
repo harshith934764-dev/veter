@@ -1,0 +1,175 @@
+const $=s=>document.querySelector(s), main=$('main'),rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)]
+const teams=[
+ ['SRH','Sunrisers Hyderabad','#ff762f','Rajiv Gandhi International'],
+ ['RCB','Royal Challengers Bengaluru','#ef3d55','M. Chinnaswamy'],
+ ['CSK','Chennai Super Kings','#ffce20','M. A. Chidambaram'],
+ ['MI','Mumbai Indians','#3287ff','Wankhede'],
+ ['KKR','Kolkata Knight Riders','#9861fc','Eden Gardens'],
+ ['RR','Rajasthan Royals','#ff62aa','Sawai Mansingh'],
+ ['DC','Delhi Capitals','#659cff','Arun Jaitley'],
+ ['PBKS','Punjab Kings','#df293b','Mullanpur'],
+ ['GT','Gujarat Titans','#27bbca','Narendra Modi'],
+ ['LSG','Lucknow Super Giants','#63b5ff','Ekana']]
+const names=teams.map(t=>t[0]), venues=teams.map(t=>t[3]),shots=['Straight drive','Cover drive','Pull','Hook','Sweep','Reverse sweep','Loft','Defend','Cut','Helicopter'],balls=['Fast','Medium','Off spin','Leg spin','Yorker','Bouncer','Slower ball','Inswing','Outswing','Full length','Good length']
+const modes=['Home','Quick Match','Super Over','Practice','Tournament','Fixtures','Points Table','Team Management','Player Selection','Mega Auction','Career','Statistics','Leaderboard','Achievements','History','Settings']
+function player(t,j){
+ let foreign=[3,6,8,11,14].includes(j),role=['Keeper','Batter','Batter','Batter','Batter','All-rounder','All-rounder','Bowler','Bowler','Bowler','Bowler','Keeper','Bowler','Batter','All-rounder'][j]
+ let seed=t*17+j,rate=n=>61+(seed*n+7)%36
+ return {id:t*100+j,name:(foreign?['Leo','Max','Sam','Finn','Will']:['Arun','Ravi','Kiran','Sai','Nikhil','Rohan','Adi','Ishaan','Aman','Vijay','Dev'])[seed%(foreign?5:11)]+' '+(foreign?['Hart','Banks','Blake','Wood','Wells','Cole','Kent'][seed%7]:['Rao','Shah','Verma','Das','Nair','Gill','Patel','Kumar','Roy','Singh','Reddy','Yadav','Garg'][seed%13]),country:foreign?['England','Australia','New Zealand'][seed%3]:'India',role,age:19+seed%17,bat:rate(13)-(role==='Bowler'?32:0),bowl:rate(7)-(['Keeper','Batter'].includes(role)?40:0),power:rate(17),field:rate(11),speed:rate(5),form:rate(3),fit:100}
+}
+const key='veter.ipl27.v1'
+let s={me:0,opp:1,venue:0,length:1,diff:1,pitch:0,day:1,weather:0,control:0,lang:0,voice:0,volume:25,quality:1,history:[],cups:[],stats:{},teams:teams.map((_,t)=>({players:Array.from({length:15},(_,j)=>player(t,j)),c:t*100+1,v:t*100+2,k:t*100,impact:t*100+12}))}
+try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{}
+let page,anim,timer,move,flight,ctx,shot=0,delivery=0,line=1,field=0,lastReplay,drag
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{$('footer').textContent='Storage unavailable. Progress is temporary.'}}
+const btn=(label,fn,cl='',disabled=false)=>'<button class="'+cl+'" onclick="'+fn+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const go=(label,id=label,cl='')=>btn(label,"show('"+id+"')",cl)
+const select=(label,items,val,fn)=>'<label>'+label+'<select onchange="let n=+this.value;'+fn+'">'+items.map((x,i)=>'<option value="'+i+'" '+(i===val?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'
+const opt=(label,k,items,more='')=>select(label,items,s[k],'s.'+k+'=n;'+more+';save()')
+const table=(head,rows)=>'<section><table><tr>'+head.split('|').map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></section>'
+const tile=(t,b,d,fn,c='#abed57')=>btn('<small>'+t+'</small><b>'+b+'</b>'+d,fn,'card').replace('class="card"','class="card" style="--accent:'+c+'"')
+const link=(t,b,d,id=b,c)=>tile(t,b,d,"show('"+id+"')",c)
+const team=t=>s.teams[t].players,xi=t=>team(t).slice(0,11),score=i=>names[i.team]+' '+i.r+'/'+i.w+' · '+overs(i.b)
+function choose(n){s.me=n;s.venue=n;if(s.opp===n)s.opp=(n+1)%10;show(page)}
+$('#menu').onclick=()=>document.body.classList.toggle('hide')
+$('#theme').onclick=()=>{s.light=!s.light;document.body.classList.toggle('light',s.light);save()}
+$('#full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('#full').textContent='Use browser fullscreen'}}
+function show(id){
+ stopScene();cancelAnimationFrame(anim);clearTimeout(timer);flight=null;page=id;save()
+ document.body.classList.toggle('light',!!s.light)
+ if(innerWidth<=780)document.body.classList.remove('hide')
+ $('nav').innerHTML=modes.map(x=>go(x,x,x===id?'active':'')).join('')+'<a style="display:block" href="https://theveter.in/play.html">↗ Exit Game</a>'
+ main.innerHTML='<h2>'+id+'</h2>'
+ if(id==='Home'){
+ main.innerHTML='<div class="hero"><small>● &nbsp; Season 01 &nbsp; / &nbsp; Fan edition</small><h1>VETER<br>IPL <em>2027</em></h1><p>Own the Pitch. Rule the League.</p><div class="row">'+(s.m&&!s.m.finished?go('Resume match →','Live','cta'):'')+go('Play Now →','Quick Match',s.m&&!s.m.finished?'':'cta')+go('Pick XI','Player Selection')+'</div></div><div class="grid">'+link('01 / Exhibition','Quick Match','1–20 overs &nbsp; ↗')+link('02 / Sudden death','Super Over','Six balls. Two wickets.','Super Over','#ff8151')+link('03 / League','Tournament','Chase the title','Tournament','#77adff')+link('04 / Franchise','Mega Auction','Build your squad','Mega Auction','#db89ff')+'</div><h3>Your franchise &nbsp; · &nbsp; '+teams[s.me][1]+'</h3><div class="grid">'+teams.map(([n,title,c,v],i)=>tile(i===s.me?'✓ Selected':v,n,title,"choose("+i+")",c)).join('')+'</div>'
+ stadium($('.hero'),true,false,[teams[s.me][2],teams[s.opp][2]],s.venue,s.quality)
+ }else if(['Quick Match','Super Over','Practice'].includes(id))setup(id)
+ else if(id==='Live'&&s.m)live()
+ else club(id)
+}
+function setup(mode){
+ main.innerHTML+='<section><div class="grid">'+select('Your franchise',names,s.me,'choose(n)')+opt('Opponent','opp',names,'show(page)')+opt('Ground','venue',venues)+(mode==='Super Over'?'<article>1 over · 2 wickets</article>':select('Overs',[1,2,5,10,20],[1,2,5,10,20].indexOf(s.length),'s.length=[1,2,5,10,20][n];save()'))+opt('Difficulty','diff',['Easy','Medium','Hard','Expert','Legendary'])+opt('Pitch','pitch',['Balanced','Flat','Green','Dusty'])+opt('Conditions','day',['Day','Night'])+opt('Weather','weather',['Clear','Cloudy','Showers'])+opt('Control','control',['Bat & bowl','Bat only','Bowl only'])+'</div><p>'+xi(s.me).map(p=>p.name).join(' · ')+'</p><div class="row">'+go('Edit XI','Player Selection')+btn(mode==='Practice'?'Start drill':'Toss coin →','start(page)','cta',s.me===s.opp)+'</div>'+(s.me===s.opp?'Choose different teams.':'')+'</section>'
+}
+function start(mode,me=s.me,opp=s.opp,len=s.length,venue=s.venue){
+ if(s.m&&!s.m.finished&&!confirm('Replace your saved match?'))return
+ let practice=mode==='Practice',superOver=mode==='Super Over'
+ s.m={mode,me,opp,venue,len:superOver?1:len,superOver,base:len,practice,squads:structuredClone([team(me),team(opp)]),coin:rand(2),review:1,done:[],summary:[],note:'',toss:true}
+ lastReplay=null
+ if(practice)return toss(s.control!==2)
+ show('Live')
+}
+function toss(bat){
+ let m=s.m;m.toss=false;m.i=innings(bat?m.me:m.opp,m.len*6,m.superOver?2:10)
+ m.note=names[m.i.team]+' batting first';show('Live')
+}
+const squad=t=>s.m.squads[t===s.m.me?0:1]
+const bowling=()=>s.m.i.team===s.m.me?s.m.opp:s.m.me
+function armIndex(i){return 10-Math.floor(i.b/6)%5}
+function live(){
+ const m=s.m,i=m.i
+ if(m.toss){
+ main.innerHTML='<section><small>'+names[m.me]+' vs '+names[m.opp]+'</small><br><span class="coin">◉</span><h2>'+names[m.coin?m.opp:m.me]+' won the toss</h2>'+(m.coin?btn('Continue','toss('+!!rand(2)+')','cta'):btn('Bat first','toss(true)','cta')+' '+btn('Bowl first','toss(false)'))+'</section>';return
+ }
+ if(m.finished){main.innerHTML='<section><h2>'+(m.practice?'Practice complete':'🏆 '+names[m.win]+' won')+'</h2>'+m.done.map(a=>'<p>'+score(a)+'</p>').join('')+go('Continue',m.mode==='Tournament'?'Tournament':'Home','cta')+'</section>'+card(m);return}
+ let bat=i.team===m.me,rem=i.limit-i.b,need=m.target-i.r,rate=i.r*6/(i.b||1),arm=squad(bowling())[armIndex(i)],fig=i.bowl[armIndex(i)]
+ let auto=!m.practice&&(bat?s.control===2:s.control===1)
+ main.innerHTML='<div class="row"><h3>'+score(i)+' / '+m.len+' ov</h3><small>'+venues[m.venue]+' · '+(m.superOver?'Super Over':i.b<m.len*1.8?'Powerplay':m.mode)+'</small></div><div class="ground"><div class="hud">'+(m.target?'Target '+m.target+' · Need '+need+' off '+rem+' · RRR '+(need*6/rem).toFixed(2):'CRR '+rate.toFixed(2)+' · Projected '+Math.round(rate*m.len))+'<br><small>'+i.log.slice(-6).join('  ·  ')+' '+(i.free?'FREE HIT':'')+'</small></div><div class="banner"></div></div><div class="track"><div></div></div><small id="note">'+m.note+'</small><div class="row">'+(auto?btn('Simulate over','simulate()','cta'):select(bat?'Shot':'Delivery',bat?shots:balls,bat?shot:delivery,(bat?'shot':'delivery')+'=n')+(bat?'':select('Line',['Leg','Middle','Off'],line,'line=n')+select('Field',['Balanced','Protect leg','Protect off'],field,'field=n'))+btn(bat?'Face ball':'Start run-up','action()','cta').replace('<button','<button id="act"'))+btn('Camera','angle=(angle+1)%3')+(lastReplay?btn('Replay','replay()'):'')+go('Save & exit','Home')+'</div><p>'+(auto?'AI control':bat?'Space or tap twice. Swing when the marker reaches the centre.':'Space or tap twice. Release in the green zone.')+'</p><section>'+[i.on,i.off].map((k,j)=>squad(i.team)[k].name+(j?'':' *')+' '+i.bat[k].r+' ('+i.bat[k].b+')').join(' &nbsp; · &nbsp; ')+'<br>'+arm.name+' '+fig.w+'/'+fig.r+' ('+overs(fig.b)+') · Partnership '+i.pair+' · Extras '+i.x+'</section><details><summary>Full scorecard</summary>'+card(m)+'</details>'
+ move=stadium($('.ground'),false,!s.day,[teams[i.team][2],teams[bowling()][2]],m.venue,s.quality)
+ $('.ground').onclick=()=>$('#act')&&action()
+}
+function card(m){
+ return [...m.done,...(m.finished?[]:[m.i])].map(i=>'<h3>'+score(i)+'</h3>'+table('Batter|Runs|Balls|Dismissal',i.bat.map((a,k)=>[squad(i.team)[k].name,a.r,a.b,a.out]))+table('Bowler|Overs|Runs|Wickets',i.bowl.map((a,k)=>[squad(i.team===m.me?m.opp:m.me)[k].name,overs(a.b),a.r,a.w]).filter(r=>r[1]!=='0.0'||r[2]))+'Fall of wickets '+i.fall.join(', ')).join('')
+}
+function action(){
+ if(flight){
+  if(!flight.lock)resolveBall((performance.now()-flight.start)/flight.duration)
+  return
+ }
+ try{ctx??=new AudioContext();ctx.resume()}catch{}
+ let bat=s.m.me===s.m.i.team
+ flight={start:performance.now(),duration:1500-130*s.diff,type:bat?rand(11):delivery}
+ $('#act').textContent=bat?'Swing!':'Release!'
+ $('#note').textContent=bat?balls[flight.type]:'Aim for green'
+ function tick(t){
+  let p=Math.max(0,(t-flight.start)/flight.duration)
+  $('.track div').style.left=Math.min(100,100*p)+'%'
+  move(bat?Math.min(1,2*p):p*.35)
+  if(p>=1)resolveBall(1);else anim=requestAnimationFrame(tick)
+ }
+ anim=requestAnimationFrame(tick)
+}
+document.onkeydown=e=>{
+ if(e.code==='Space'&&$('#act')&&!e.repeat&&e.target.tagName!=='SELECT'){e.preventDefault();action()}
+}
+function outcome(i,bat,arm,timing,type,stroke,side,venue,ai=false){
+ let err=Math.abs(timing-.5),spin=[2,3].includes(type)
+ if((!ai&&i.team!==s.m.me&&err>.35)||rand(45)===0)return {extra:rand(4)?'WD':'NB'}
+ let advantage=(bat.bat-arm.bowl)/300+(s.pitch===1?.08:s.pitch===2&&!spin||s.pitch===3&&spin?-.08:0)
+ let good=type===5?[2,3,8]:spin?[4,5]:[0,1,9]
+ let boost=good.includes(stroke)?.09:0
+ let defend=stroke===7,loft=[3,6,9].includes(stroke)
+ let quality=1-err*2.8+advantage+boost+Math.random()*.32-.18-venue*.006
+ if(side&&side===([2,3,4,9].includes(stroke)?1:2))quality-=.14
+ if(quality<.48&&Math.random()<(defend?.08:loft?.57:.31))return {out:pick(['Caught','Bowled','LBW',spin?'Stumped':'Caught','Bowled','Caught','Hit wicket'])}
+ return {runs:defend?Number(quality>.92):quality>.96&&loft&&bat.power+rand(40)>82?6:quality>.84?4:quality>.8?3:quality>.65?2:quality>.42?1:0}
+}
+function resolveBall(p){
+ cancelAnimationFrame(anim);flight.lock=true
+ let m=s.m,i=m.i,bat=i.team===m.me,type=flight.type,stroke=bat?shot:rand(10),err=Math.abs(.5-p)
+ let timing=bat?p:.5+Math.max(0,.27-err*.55+Math.random()*.22-.042*s.diff-(line===1?0:.025))
+ let e=outcome(i,squad(i.team)[i.on],squad(bowling())[armIndex(i)],timing,type,stroke,bat?rand(3):field,m.venue)
+ if(!bat&&err>.35)e={extra:rand(3)?'WD':'NB'}
+ if((i.free||e.extra)&&e.out)e={}
+ let label=err<.045?'Perfect':err<.135?'Good':p<.5?'Early':'Late'
+ $('#note').textContent=label+' · '+balls[type]+' · '+shots[stroke]
+ let dir=[0,.7,-1,-.85,-.6,.9,.2,0,1,-.5][stroke]
+ lastReplay={dir,power:(e.runs||0)*11,label:e.out||e.extra||(e.runs===6?'SIX':e.runs===4?'FOUR':String(e.runs||0)),bat}
+ animateShot(lastReplay,1,()=>{
+  if(bat&&e.out==='LBW'&&m.review&&confirm('LBW · Use your review?')){
+   if(rand(3)===0){e={};label='Overturned'}else{m.review--;label='Umpire upheld'}
+  }
+  if(bat&&[1,2].includes(e.runs)&&(!m.target||i.r+e.runs<m.target)){
+   $('.banner').innerHTML=btn('Hold '+e.runs,'finishRun(false)')+' '+btn('Risk +1','finishRun(true)','cta')
+   $('.banner').style.pointerEvents='auto'
+   window.finishRun=risk=>{if(risk){if(rand(4)===0)e={out:'Run out'};else e.runs++}commit(e,label);show('Live')}
+  }else{commit(e,label);show('Live')}
+ })
+}
+function animateShot(r,speed,end){
+ const t0=performance.now()
+ function tick(t){
+  let f=(t-t0)*speed/760
+  if(!r.bat&&f<.6)move(f/.6)
+  else {move(1,Math.min(1,f-(r.bat?0:.6)),r.dir,r.power);$('.banner').textContent=r.label}
+  if(f<(r.bat?1:1.6))anim=requestAnimationFrame(tick);else end()
+ }
+ anim=requestAnimationFrame(tick)
+}
+function replay(){if(flight)return;flight={lock:true};animateShot(lastReplay,.42,()=>show('Live'))}
+function announce(i,e){
+ const lines=[['Dot ball','Runs added','Four!','Six!','Wicket!','Extra'],['कोई रन नहीं','रन मिले','चौका','छक्का','विकेट','अतिरिक्त रन'],['పరుగు లేదు','పరుగులు','ఫోర్','సిక్స్','వికెట్','అదనపు పరుగు']]
+ let msg=lines[s.lang][e.out?4:e.extra?5:e.runs===6?3:e.runs===4?2:e.runs?1:0]+' · '+i.r+'/'+i.w
+ if(s.voice&&window.speechSynthesis){let u=new SpeechSynthesisUtterance(msg);u.lang=['en-IN','hi-IN','te-IN'][s.lang];u.volume=s.volume/100;speechSynthesis.cancel();speechSynthesis.speak(u)}
+ if(ctx&&s.volume){let a=ctx.createOscillator(),g=ctx.createGain();a.frequency.value=e.out?110:e.runs>=4?710:320;g.gain.value=s.volume/550;g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.23);a.connect(g).connect(ctx.destination);a.start();a.stop(ctx.currentTime+.25)}
+ return msg
+}
+function commit(e,label,auto=false){
+ let m=s.m,i=m.i
+ play(i,e,armIndex(i));m.note=label+' · '+(auto?'Simulated':announce(i,e))+' · '+i.log.at(-1)
+ if(!ended(i,m.target))return
+ m.done.push(i)
+ if(!m.practice&&!m.target){m.target=i.r+1;m.i=innings(bowling(),m.len*6,i.cap);m.note='Chase · '+m.target+' to win';return}
+ m.win=m.practice?null:result(m.done.at(-2),i)
+ if(!m.practice&&m.win===null){
+  m.len=1;m.superOver=true;m.target=null;m.i=innings(i.team,6,2);m.note='Tied · Super Over';return
+ }
+ m.finished=true
+ if(!m.practice)record(m)
+ save()
+}
+function simulate(){
+ let m=s.m,i=m.i,end=Math.floor(i.b/6)*6+6
+ while(!m.finished&&m.i===i&&i.b<end)commit(aiEvent(i,squad(i.team),squad(bowling()),m.venue),'AI',true)
+ show('Live')
+}
+function aiEvent(i,a,b,v){return outcome(i,a[i.on],b[armIndex(i)],.5+Math.random()*.36,rand(11),rand(10),rand(3),v,true)}

@@ -9,6 +9,7 @@ export default function GamesPage() {
       <small>VETER / Arcade</small>
       <h1>Games<em>.</em></h1>
       <p>Pick a sport and play in your browser. Use touch, a mouse or a keyboard.</p>
+      <section className="v-projects"><a href="/ipl27/index.html"><small>Cricket · Fan edition</small><h3>VETER IPL 2027</h3><p>Own the Pitch. Rule the League. →</p></a></section>
       <Sports />
       <div className="v-heading"><h2>More to play</h2><a href="/games.html">Original arcade <ArrowUpRight size={16} className="v-arrow" /></a></div>
       <section className="v-projects">
