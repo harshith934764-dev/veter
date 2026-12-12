@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 const links = [
   { label: "Games", href: "/play.html" },
   { label: "Language", href: "/veter-programming-language.html" },
-  { label: "AI", href: "/veter-ai.html" },
+  { label: "VETER AI", href: "/veter-ai.html" },
   { label: "VETER OS", href: "/veteros.html" },
   { label: "Classic", href: "/classic.html" },
   { label: "Docs", href: "/docs.html" },
@@ -14,7 +14,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <nav className="site-nav" aria-label="Main navigation">
-        <Link href="/" className="brand" aria-label="VETER home">
+        <Link href="/" className="brand v-logo" aria-label="VETER home">
           VETER<span>.</span>
         </Link>
         <div className="nav-links">

@@ -423,3 +423,47 @@ html:has(.v-hub),body:has(.v-hub),body:has(.v-hub) .site-header,body:has(.v-hub)
 .v-hub { color:var(--mint); }
 .v-hub a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
 .v-arrow { display:inline-block; vertical-align:middle; }
+
+/* VETER studio */
+body:has(.v-hub), html:has(.v-hub){
+ --ink:#090a10;--mint:#f7f6ff;--pink:#bdaaff;--muted:#bcbacd;
+ font-family:Inter,system-ui,sans-serif;
+}
+body:has(.v-hub) .site-header {background:#090a10ed!important}
+body:has(.v-hub) .nav-cta,.launch form button {background:#f4f2ff;color:#101018;border:none;border-radius:50px}
+body:has(.v-hub) .nav-links a:hover,.nav-links a[href="/play.html"],.v-heading a,.v-hub small{color:#c0b6ff}
+.v-logo {display:flex;align-items:center}
+.v-logo:before {content:"";width:27px;height:25px;margin-right:9px;background:linear-gradient(125deg,#89eaff,#a58bff 60%,#ffcafa);clip-path:polygon(0 0,30% 0,51% 52%,72% 0,100% 0,56% 100%,44% 100%)}
+.launch {position:relative;isolation:isolate;text-align:center;padding:clamp(54px,6vw,90px) 0 32px}
+body:has(.launch){overflow-x:clip}
+.launch:before {content:"";position:absolute;inset:0 calc(50% - 50vw);z-index:-1;background:url(/silk.svg) center/100% 100% no-repeat,radial-gradient(ellipse at 50% 40%,#35265b88,transparent 65%)}
+.launch small {letter-spacing:.32em}
+.launch h1 {font-size:clamp(44px,6.3vw,90px);font-weight:550;line-height:1.12;margin:14px 0}
+.v-hub em {background:linear-gradient(115deg,#c8a8ff,#9fa6ff,#83e8ff);color:transparent;background-clip:text}
+.launch p {margin:auto;max-width:600px;color:#b9b7cd}
+.launch form {max-width:690px;margin:32px auto 18px;border:1px solid #635a88;background:linear-gradient(120deg,#212030,#15151f);border-radius:26px;padding:20px;box-shadow:0 16px 60px #0005,inset 0 1px #ffffff16}
+.launch form:focus-within{border-color:#c4b5ff;box-shadow:0 0 36px #845bff29}
+.launch textarea {display:block;width:100%;resize:vertical;outline:none;font-size:17px;line-height:1.5;background:transparent;color:white}
+.launch textarea::placeholder{color:#b0aec2}
+.launch form div,.ideas,.launch button{display:flex;align-items:center;gap:9px}
+.launch form div{justify-content:space-between;text-align:left;margin-top:16px;font-size:12px;color:#bebbd2}
+.launch button{cursor:pointer;font-size:14px;padding:11px 17px;font-weight:600;white-space:nowrap}
+.ideas{justify-content:center;flex-wrap:wrap}
+.ideas button{border:1px solid #333342;border-radius:40px;color:#d1cfdf;background:#15151e;font-weight:450}
+.ideas svg{width:17px;height:17px;color:#bfaaff}
+.launch button:hover{background:#d5cdff;color:#141421}
+.ideas button:hover svg{color:inherit}
+.v-projects a,.v-projects a:hover{background:linear-gradient(140deg,#1b1b29,#101118);border-color:#313141}
+.v-projects a:hover,.v-sports a:hover{border-color:#b6a6ff;transform:translateY(-3px)}
+.v-projects p,.v-play>p{color:#bbbace}
+.v-heading h2{font-weight:550;font-size:clamp(23px,2.6vw,34px)}
+.v-sports a{background:linear-gradient(115deg,#27182e,#8f395e)}
+.v-sports a+a{background:linear-gradient(115deg,#121936,#285f93)}
+@media(max-width:600px){
+ .launch:before{opacity:.45}
+ .launch form{padding:15px}
+ .launch p{font-size:16px}
+ .ideas button{font-size:12px;padding:9px}
+ .launch form span{max-width:135px}
+ .nav-links a{font-size:11px}
+}

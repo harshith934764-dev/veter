@@ -1,21 +1,11 @@
+import Ask from "@/components/Ask";
 import { ArrowUpRight } from "lucide-react";
 import Sports from "@/components/Sports";
 
 export default function HomePage() {
   return (
     <div className="v-hub">
-      <section className="v-hero">
-        <div>
-          <small>VETER / Independent technology</small>
-          <h1>Build with code.<br/><em>Play for fun.</em></h1>
-          <p>Write your first VETER program, ask VETER AI a question or take a break with a quick match.</p>
-          <div className="v-actions">
-            <a href="#explore">Explore projects ↓</a>
-            <a href="/play.html">Play games <ArrowUpRight size={16} className="v-arrow" /></a>
-          </div>
-        </div>
-        <div className="v-orbit" aria-hidden="true"></div>
-      </section>
+      <Ask />
       <section id="explore">
         <div className="v-heading"><h2>Explore VETER</h2><a href="/docs.html">Read the docs <ArrowUpRight size={16} className="v-arrow" /></a></div>
         <div className="v-projects">

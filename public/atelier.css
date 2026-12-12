@@ -1,0 +1,18 @@
+:root,:root[data-theme=dark]{--studio-bg:#090a10;--studio-panel:#161620;--studio-line:#343444;--studio-text:#f6f5ff;--studio-muted:#bab9cf;--studio-accent:#beafff}
+:root[data-theme=light]{--studio-bg:#f9f9ff;--studio-panel:#fff;--studio-line:#dad9e7;--studio-text:#1b182a;--studio-muted:#605c72;--studio-accent:#5741bd}
+body:has(#auth-panel:not([hidden])){background:url(/silk.svg) center/100% 85% no-repeat,radial-gradient(ellipse at 50% 35%,#8763f525,transparent 60%),var(--studio-bg)!important;overflow-y:auto!important}
+body:has(#auth-panel:not([hidden])) #sidebar-toggle,.ai-send[hidden]{display:none!important}
+body #auth-panel{width:min(94%,510px);max-width:510px!important;padding:clamp(20px,4vw,40px);box-shadow:0 30px 100px #0002;border-radius:28px}
+#auth-panel h2,.ai-empty h2{letter-spacing:-.05em;font-size:clamp(26px,4vw,36px);line-height:1.15;margin:20px 0 10px}
+#auth-panel p,.ai-empty p{color:var(--studio-muted)!important}
+#draft{width:100%;padding:16px;resize:vertical;background:var(--studio-bg);color:var(--studio-text);font:inherit;border:1px solid var(--studio-line);border-radius:18px;margin:12px 0}
+#auth-panel #sign-in,body .ai-send,body .ai-new{background:var(--studio-accent)!important;color:var(--studio-bg)!important;border:none!important}
+#auth-panel #sign-in{width:100%;padding:14px;border-radius:16px}
+body .ai-orb,body .ai-message.assistant .ai-avatar{background:linear-gradient(130deg,#91eeff,#b398ff 65%,#ffc8fa)!important;color:#18152a!important;box-shadow:0 6px 36px #9577ff33!important}
+body .ai-composer{border-radius:24px!important;box-shadow:0 10px 44px #0001!important}
+body .ai-composer:focus-within,#draft:focus{border-color:var(--studio-accent)!important;outline:none}
+body .ai-suggestions button{border-radius:16px!important;padding:14px!important}
+body .ai-suggestions button:hover{border-color:var(--studio-accent)!important}
+.ai-message.working .ai-copy{display:none}
+@media(prefers-reduced-motion:no-preference){.working .ai-avatar{animation:breathe 1s ease-in-out infinite alternate}}
+@keyframes breathe{to{opacity:.55;transform:scale(.88)}}
