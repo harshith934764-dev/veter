@@ -103,6 +103,7 @@ def health():
     return {
         "status": "ok",
         "service": "veter-ai-api",
+        "photo_provider_configured": bool(_photo_key),
         "engine_configured": bool((MODEL_URL and MODEL_TOKEN) or (CHAT_API_BASE and CHAT_API_KEY)),
         "engine": (CHAT_MODEL if CHAT_API_BASE and CHAT_API_KEY else MODEL_NAME if MODEL_URL and MODEL_TOKEN else None),
         "mode": "direct-api" if CHAT_API_BASE and CHAT_API_KEY else "self-hosted" if MODEL_URL and MODEL_TOKEN else "not-configured",
@@ -527,3 +528,111 @@ async def chat(payload: ChatRequest, user: dict = Depends(current_user), credent
         "model": selected_model,
     }
 
+
+# Guest chat never opens an account thread or accesses stored messages.
+from fastapi import Request
+from typing import Literal
+from urllib.parse import urlparse
+
+class GuestTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=6000)
+
+class GuestRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=12000)
+    history: list[GuestTurn] = Field(default_factory=list, max_length=6)
+    build_app: bool = False
+    mode: Literal["standard", "code", "complex"] = "standard"
+
+class PhotoRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+
+_public_calls = defaultdict(deque)
+_router = urlparse(CHAT_API_BASE).hostname == "openrouter.ai"
+_photo_key = os.getenv("VETER_IMAGE_API_KEY") or (CHAT_API_KEY if _router else "")
+
+def limit_public(kind, identity, individual, total, seconds):
+    now = time.monotonic()
+    for key in list(_public_calls):
+        bucket = _public_calls[key]
+        while bucket and bucket[0] <= now - key[2]:
+            bucket.popleft()
+        if not bucket:
+            del _public_calls[key]
+    shared = _public_calls[kind, None, seconds]
+    local = _public_calls[kind, identity, seconds]
+    if len(shared) >= total or len(local) >= individual:
+        raise HTTPException(429, "Usage limit reached. Try again in a few minutes.")
+    shared.append(now)
+    local.append(now)
+
+@app.post("/v1/guest")
+async def guest(payload: GuestRequest, request: Request):
+    if request.headers.get("origin") not in ALLOWED_ORIGINS:
+        raise HTTPException(403, "Open VETER AI on the website to chat.")
+    if not payload.content.strip():
+        raise HTTPException(400, "Enter a message.")
+    limit_public("chat", request.client.host if request.client else "unknown", 8, 45, 60)
+    direct = bool(CHAT_API_BASE and CHAT_API_KEY)
+    if not direct and not (MODEL_URL and MODEL_TOKEN):
+        raise HTTPException(503, "Chat is temporarily unavailable.")
+    system = ("You are VETER AI. Answer in the user's language. Be helpful and precise. "
+              "Use fenced code when appropriate. You cannot access accounts or generate photos in text chat. "
+              "For photo requests suggest the Photo button and signing in.")
+    if payload.build_app:
+        system += " Build an offline single-file web app in one complete fenced html block with inline CSS and JS."
+    elif payload.mode != "standard":
+        system += " Give a careful programming answer with working code and tests."
+    messages = [{"role":"system","content":system}]
+    messages.extend({"role":turn.role,"content":turn.content[:2500]} for turn in payload.history)
+    messages.append({"role":"user","content":payload.content})
+    body = {"messages":messages, "stream":False, "model":CHAT_MODEL if direct else MODEL_NAME}
+    if direct:
+        body["max_tokens"] = 4096 if payload.build_app or payload.mode != "standard" else 1536
+        url, key = CHAT_API_BASE+"/chat/completions", CHAT_API_KEY
+    else:
+        body["options"] = {"num_predict":1536}
+        url, key = MODEL_URL+"/api/chat", MODEL_TOKEN
+    try:
+        async with httpx.AsyncClient(timeout=100) as client:
+            response = await client.post(url,headers={"Authorization":"Bearer "+key},json=body)
+            response.raise_for_status()
+            result = response.json()
+            answer = (result["choices"][0] if direct else result)["message"]["content"].strip()
+            if answer:
+                return {"answer":answer}
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        pass
+    raise HTTPException(503, "Chat is busy. Please try again shortly.")
+
+@app.post("/v1/photos")
+async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
+    if not _photo_key:
+        raise HTTPException(503, "Photo generation needs an OpenRouter image key.")
+    if not payload.prompt.strip():
+        raise HTTPException(400, "Describe your photo.")
+    limit_public("photo",user["uid"],3,20,300)
+    try:
+        async with httpx.AsyncClient(timeout=150) as client:
+            model = os.getenv("VETER_IMAGE_MODEL")
+            if not model:
+                catalog = await client.get("https://openrouter.ai/api/v1/images/models")
+                catalog.raise_for_status()
+                free = [item["id"] for item in catalog.json()["data"] if item["id"].endswith(":free")]
+                if not free:
+                    raise HTTPException(503, "No free photo models are available right now.")
+                model = next((m for m in free if "recraft" in m),free[0])
+            response = await client.post("https://openrouter.ai/api/v1/images",
+                headers={"Authorization":"Bearer "+_photo_key},
+                json={"model":model,"prompt":payload.prompt,"response_format":"b64_json"})
+            if response.status_code == 429:
+                raise HTTPException(429,"Photo service is busy. Please try again later.")
+            response.raise_for_status()
+            encoded = response.json()["data"][0]["b64_json"]
+            raw = base64.b64decode(encoded,validate=True)
+            for signature, mime in [(b"\x89PNG\r\n\x1a\n","png"),(b"\xff\xd8\xff","jpeg"),(b"RIFF","webp")]:
+                if raw.startswith(signature) and (mime!="webp" or raw[8:12]==b"WEBP"):
+                    return {"image":f"data:image/{mime};base64,{encoded}"}
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        pass
+    raise HTTPException(502,"Couldn’t create that photo. Try a different description or retry later.")

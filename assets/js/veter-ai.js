@@ -1,17 +1,69 @@
 import { projectDownload } from "./veter-project.js?v=1";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyB6ky_ETioOqiONq9T4uousDRpOzOMRRn0",authDomain:"veter-social.firebaseapp.com",projectId:"veter-social",storageBucket:"veter-social.firebasestorage.app",messagingSenderId:"504664421504",appId:"1:504664421504:web:a1f681566757c31b69a265"};
-const SUPABASE_URL="https://qqvfphefusvbveucqbrj.supabase.co";
-const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxdmZwaGVmdXN2YnZldWNxYnJqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNzA0MTYsImV4cCI6MjEwOTY0NjQxNn0.1C8kEAnmc7vLpF1bGiSsVVkm8egVsaPqsW7mGfApPJA";
 const API=(document.querySelector('meta[name="veter-ai-api"]')?.content||"https://veter-ai-api.onrender.com").replace(/\/$/,"");
-const app=initializeApp(firebaseConfig);const auth=getAuth(app);const provider=new GoogleAuthProvider();
-const $=id=>document.getElementById(id);let db=null,user=null,threadId=null,busy=false,installPrompt=null;
+let auth, provider, firebase;
+const $=id=>document.getElementById(id);let user=null,threadId=null,busy=false,installPrompt=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(s,error=false){$("status").textContent=s;$("status").style.background=error?"#3b1d29":""}
 async function token(){if(!user)throw new Error("Please sign in first.");return user.getIdToken()}
 async function api(path,options={}){const t=await token();const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+t,...options.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||"Veter AI request failed.");return data}
-function showAuth(){ $("sign-out").hidden=true; $("auth-panel").hidden=false;$("workspace").hidden=true;$("composer-wrap").hidden=true;$("user-label").textContent="Not signed in"}
+let historyTurns=[], replies=0, photoMode=false, reminded=false;
+try{reminded=!!sessionStorage.getItem("veter-reminded")}catch{}
+function join(reason){
+  $("join-title").textContent=reason==="photo"?"Sign in to create photos":"Get more from VETER";
+  $("join-copy").textContent=reason==="photo"?"Create and download AI photos with a free account. Your prompt stays here while you sign in.":"Sign in or create an account to save future conversations and generate photos. Guest chat stays free.";
+  $("auth-status").textContent="";
+  $("join").showModal();
+}
+function picture(active){
+  photoMode=active;
+  $("photo").setAttribute("aria-pressed",String(active));
+  if(active){mode.value="standard";setBuilder(false);$("prompt").placeholder="Describe your photo, lighting and setting…"}
+  else $("prompt").placeholder="Ask VETER anything…";
+  $("prompt").maxLength=active?2000:12000;
+  document.querySelector(".ai-tool-menu").hidden=active;
+  build.hidden=active;
+  $("send").setAttribute("aria-label",active?"Generate photo":"Send message");
+}
+$("photo").onclick=()=>{
+  picture(!photoMode);
+  if(photoMode&&!user)join("photo");else $("prompt").focus();
+};
+$("join-open").onclick=()=>join("account");
+$("later").onclick=()=>$("join").close();
+$("join").onclose=()=>{if(!user&&photoMode)picture(false);$("prompt").focus()};
+async function temporaryChat(text,building,signal){
+  const response=await fetch(API+"/v1/guest",{method:"POST",signal,headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({content:text,history:historyTurns,mode:mode.value,build_app:building})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:"Please shorten your message.");
+  historyTurns.push({role:"user",content:text.slice(0,6000)},{role:"assistant",content:data.answer.slice(0,6000)});
+  historyTurns=historyTurns.slice(-6);
+  if(++replies>=5&&!reminded){
+    reminded=true;
+    try{sessionStorage.setItem("veter-reminded","1")}catch{}
+    join("reminder");
+  }
+  return data;
+}
+async function generatePhoto(text){
+  if(!user){join("photo");return}
+  if(text.length>2000){status("Keep your description under 2,000 characters.",true);return}
+  busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;
+  $("prompt").value="";resizePrompt();addMessage("user",text);
+  const waiting=addMessage("assistant","Creating your photo…");
+  waiting.classList.add("working");waiting.querySelector(".ai-copy").remove();
+  const area=waiting.querySelector(".ai-message-content");
+  try{
+    const data=await api("/v1/photos",{signal:pending.signal,method:"POST",body:JSON.stringify({prompt:text})});
+    const img=new Image();img.alt=text;img.src=data.image;await img.decode();
+    const link=document.createElement("a");link.href=data.image;link.download="veter-photo."+data.image.split(";")[0].split("/")[1];
+    link.textContent="Download photo";link.className="photo-save";
+    area.replaceChildren(img,link,document.createTextNode(" Save before leaving this chat."));
+    $("messages").scrollTop=$("messages").scrollHeight;status("");
+  }catch(e){area.textContent=pending.signal.aborted?"Stopped waiting.":e.message;if(!$("prompt").value)$("prompt").value=text}
+  finally{waiting.classList.remove("working");busy=false;pending=null;stop.hidden=true;$("send").hidden=false;$("prompt").focus()}
+}
 const draft=$("draft");
 const build=$("build-app");
 const mode=$("ai-mode");
@@ -62,19 +114,33 @@ $("source-files").onchange=async e=>{
 build.onclick=()=>{setBuilder(build.getAttribute("aria-pressed")!=="true");$("prompt").focus()};
 
 try {draft.value=sessionStorage.getItem("veter-first")||"";sessionStorage.removeItem("veter-first")} catch {}
-$("sign-in").addEventListener("click",()=>{try{sessionStorage.setItem("veter-first",draft.value)}catch{}},true);
 function resizePrompt(){
  const input=$("prompt");
  input.style.height="auto";
  input.style.height=Math.min(200,input.scrollHeight)+"px";
 }
 $("prompt").addEventListener("input",resizePrompt);
-async function showWorkspace(){ $("sign-out").hidden=false; $("auth-panel").hidden=true;$("workspace").hidden=false;$("composer-wrap").hidden=false;$("user-label").textContent=user.displayName||user.email||"Signed in";$("sidebar-account-name").textContent=user.displayName||user.email||"Your account";if(draft.value){
- $("prompt").value=draft.value;draft.value="";resizePrompt();
- try{sessionStorage.removeItem("veter-first")}catch{}
+function workspace(account){
+  const previous=user;
+  user=account;
+  if(previous && previous.uid!==user?.uid){
+    pending?.abort();closeChatMenu();$("prompt").value="";$("ai-file").value="";$("source-files").value="";
+    picture(false);mode.value="standard";setBuilder(false);
+  }
+  threadId=null;historyTurns=[];$("thread-list").replaceChildren();$("thread-search").value="";
+  document.body.classList.toggle("guest",!user);
+  $("sign-out").hidden=!user;$("join-open").hidden=!!user;
+  $("workspace").hidden=false;$("composer-wrap").hidden=false;
+  $("user-label").textContent=$("sidebar-account-name").textContent=user?.displayName||user?.email||(user?"Your account":"Guest");
+  $("side-note").textContent=user?"Your conversations are private. Check important answers.":"Guest chats disappear when you reload. Sign in to save future chats.";
+  $("use-memory").checked=false;
+  if(draft.value){$("prompt").value=draft.value;draft.value="";resizePrompt()}
+  status("");
+  if(!account||!$("messages").querySelector(".ai-message"))renderWelcome();
+  else status("Guest messages stay in this tab. New messages start a saved chat.");
+  if(user){$("join").close();loadThreads()}
 }
-try{const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.119.0");db=createClient(SUPABASE_URL,SUPABASE_KEY,{accessToken:()=>user.getIdToken(),auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}catch(e){status("Signed in, but chat storage could not load: "+e.message,true)}await loadThreads();renderWelcome()}
-function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>Choose a starting point, then make it your own.</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">📊 Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">∑ Solve mathematics</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-code data-deep data-prompt="Create a Django task manager with SQLite, CRUD operations and tests.">Complex coding</button><button data-code data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
+function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>'+(user?"Start a conversation or create a photo.":"Free guest chat · No account needed")+'</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">Solve maths</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-code data-deep data-prompt="Create a Django task manager with SQLite, CRUD operations and tests.">Complex coding</button><button data-code data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
 function renderChart(node,raw){
 const d=JSON.parse(raw);if(!["bar","line"].includes(d.type)||!Array.isArray(d.labels)||!Array.isArray(d.values)||d.labels.length!==d.values.length||!d.values.length||d.values.length>20||!d.values.every(v=>typeof v==="number"&&Number.isFinite(v)))throw Error("Invalid chart");
 const fig=document.createElement("figure");fig.className="ai-chart";const cap=document.createElement("figcaption");cap.textContent=String(d.title||"Data visualization")+" "+String(d.unit||"");fig.append(cap);
@@ -95,27 +161,67 @@ function renderContent(node,content){
  }
  String(content??"").split(/(```[\s\S]*?```)/g).forEach(part=>{if(part.startsWith("```")&&part.endsWith("```")){const raw=part.slice(3,-3);if(/^chart\s*\n/i.test(raw)){try{renderChart(node,raw.replace(/^chart\s*\n/i,""));return}catch{}}const pre=document.createElement("pre");const code=document.createElement("code");code.textContent=part.slice(3,-3).replace(/^[\w+#.-]*\r?\n/,"");pre.append(code);const block=document.createElement("div");block.className="ai-code-block";const bar=document.createElement("div");bar.className="ai-code-header";const language=document.createElement("span");language.textContent=raw.match(/^([\w+#.-]+)\r?\n/)?.[1]||"Code";const copy=document.createElement("button");copy.type="button";copy.className="ai-code-copy";copy.textContent="Copy code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);copy.textContent="✓ Copied";setTimeout(()=>copy.textContent="Copy code",1800)}catch{copy.textContent="Copy unavailable"}};bar.append(language,copy);block.append(bar,pre);node.append(block)}else renderFriendlyText(node,part)})}
 function addMessage(role,content){const empty=$("messages").querySelector(".ai-empty");if(empty)empty.remove();const div=document.createElement("article");div.className="ai-message "+role;div.innerHTML='<div class="ai-avatar">'+(role==="user"?"Y":"V")+'</div><div class="ai-message-body"><div class="ai-message-label">'+(role==="user"?"You":"Veter AI")+'</div><div class="ai-message-content"></div></div>';renderContent(div.querySelector(".ai-message-content"),content);if(role==="assistant"){const copy=document.createElement("button");copy.className="ai-copy";copy.textContent="Copy answer";copy.onclick=async()=>{try{await navigator.clipboard.writeText(div.querySelector(".app-card code")?.textContent ?? div.querySelector(".ai-message-content").innerText);copy.textContent="Copied"}catch{copy.textContent="Copy unavailable"}};div.querySelector(".ai-message-body").append(copy)}$("messages").append(div);$("messages").scrollTo({top:$("messages").scrollHeight,behavior:"smooth"});return div}
-async function loadThreads(){try{const threads=await api("/v1/threads");$("thread-list").innerHTML="";let pinned=[];try{pinned=JSON.parse(localStorage.getItem("veter-pinned-"+user.uid)||"[]")}catch{};threads.sort((a,b)=>Number(pinned.includes(b.id))-Number(pinned.includes(a.id)));threads.forEach(t=>{const b=document.createElement("button");b.className="ai-thread"+(t.id===threadId?" active":"");b.textContent=(pinned.includes(t.id)?"◇ ":"")+(t.title||"New conversation");b.title=t.title||"";b.onclick=()=>{if(!busy)openThread(t.id)};const row=document.createElement("div");row.className="ai-thread-row";const rename=document.createElement("button");rename.textContent="⋯";rename.title="Rename conversation";rename.setAttribute("aria-label","Conversation options");rename.setAttribute("aria-haspopup","menu");rename.onclick=e=>{e.stopPropagation();openChatMenu(rename,t)};row.append(b,rename);$("thread-list").append(row)})}catch(e){status(e.message,true)}}
-async function openThread(id){if(busy)return;setBuilder(false);threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");if(threadId!==id)return;rows.forEach(m=>addMessage(m.role,m.content));const latest=$("messages").querySelectorAll(".app-card,.code-project");
+async function loadThreads(){if(!user)return;const owner=user;try{const threads=await api("/v1/threads");if(owner!==user)return;$("thread-list").innerHTML="";let pinned=[];try{pinned=JSON.parse(localStorage.getItem("veter-pinned-"+user.uid)||"[]")}catch{};threads.sort((a,b)=>Number(pinned.includes(b.id))-Number(pinned.includes(a.id)));threads.forEach(t=>{const b=document.createElement("button");b.className="ai-thread"+(t.id===threadId?" active":"");b.textContent=(pinned.includes(t.id)?"◇ ":"")+(t.title||"New conversation");b.title=t.title||"";b.onclick=()=>{if(!busy)openThread(t.id)};const row=document.createElement("div");row.className="ai-thread-row";const rename=document.createElement("button");rename.textContent="⋯";rename.title="Rename conversation";rename.setAttribute("aria-label","Conversation options");rename.setAttribute("aria-haspopup","menu");rename.onclick=e=>{e.stopPropagation();openChatMenu(rename,t)};row.append(b,rename);$("thread-list").append(row)})}catch(e){status(e.message,true)}}
+async function openThread(id){if(busy)return;picture(false);setBuilder(false);threadId=id;$("messages").innerHTML="";try{const rows=await api("/v1/threads/"+encodeURIComponent(id)+"/messages");if(threadId!==id)return;rows.forEach(m=>addMessage(m.role,m.content));const latest=$("messages").querySelectorAll(".app-card,.code-project");
 const last=latest[latest.length-1];
 if(last){
   const project=last.classList.contains("code-project");
   setBuilder(!project,project,project && last.closest(".ai-message-content").textContent.includes("Code review"));
 }await loadThreads()}catch(e){status(e.message,true)}}
-function newChat(){if(busy)return;threadId=null;setBuilder(false);renderWelcome();$("prompt").focus();loadThreads()}
+function hideRail(){
+ if(matchMedia("(max-width: 760px)").matches){
+   document.body.classList.add("ai-sidebar-closed");$("sidebar-toggle").setAttribute("aria-expanded","false");
+ }
+}
+$("side-photo").onclick=()=>{hideRail();picture(true);join("photo")};
+function newChat(){if(busy)return;hideRail();historyTurns=[];picture(false);threadId=null;mode.value="standard";setBuilder(false);$("prompt").value="";$("ai-file").value="";status("");
+  if(!account||!$("messages").querySelector(".ai-message"))renderWelcome();
+  else status("Guest messages stay in this tab. New messages start a saved chat.");$("prompt").focus();loadThreads()}
 let pending=null;
 const stop=document.createElement("button");
 stop.type="button";stop.className="ai-send";stop.textContent="■";
 stop.setAttribute("aria-label","Stop waiting for response");stop.hidden=true;
 stop.onclick=()=>pending?.abort();
 $("send").after(stop);
-async function sendMessage(text){if(busy||!text.trim())return;if(!user){status("Please sign in to chat.",true);return}let attachment={};const file=$("ai-file").files[0];if(file&&isCoding()){status("Remove the photo/PDF or switch out of Coding mode.",true);return}if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const building=build.getAttribute("aria-pressed")==="true";const waiting=addMessage("assistant",building?"Building your web app…":mode.value==="complex"?"Writing and reviewing code…":isCoding()?"Writing code…":"Thinking…");waiting.classList.add("working");try{const result=await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,build_app:building,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);if(building&&!waiting.querySelector(".app-card"))waiting.querySelector(".ai-message-content").prepend("No complete HTML app received. Ask for a smaller version or a complete HTML file. ");status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
-$("sign-out").addEventListener("click",()=>signOut(auth));
-$("sign-in").addEventListener("click",async()=>{try{await signInWithPopup(auth,provider)}catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,provider);else $("auth-status").textContent=e.message}});
+async function sendMessage(text){if(busy||!text.trim())return;if(photoMode)return generatePhoto(text);
+if(/^(?:please )?(?:create|generate|make|draw) (?:me )?(?:an? )?(?:realistic )?(?:photo|image|picture)\b/i.test(text.trim())){
+  picture(true);return generatePhoto(text)
+}
+if(!user&&($("ai-file").files.length||["search","reason"].includes(mode.value))){join("account");return}let attachment={};const file=$("ai-file").files[0];if(file&&isCoding()){status("Remove the photo/PDF or switch out of Coding mode.",true);return}if(file){if(file.size>5000000){status("Maximum file size is 5 MB.",true);return}if(!confirm("Send this file to the AI provider for analysis?"))return;try{attachment={filename:file.name,attachment:await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}}catch{status("Could not read file.",true);return}}if(busy)return;busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;$("prompt").value="";resizePrompt();addMessage("user",text);const building=build.getAttribute("aria-pressed")==="true";const waiting=addMessage("assistant",building?"Building your web app…":mode.value==="complex"?"Writing and reviewing code…":isCoding()?"Writing code…":"Thinking…");waiting.classList.add("working");try{const result=!user?await temporaryChat(text,building,pending.signal):await api("/v1/chat",{signal:pending.signal,method:"POST",body:JSON.stringify({content:text,build_app:building,thread_id:threadId,model:$("model-select").value||null,use_memory:$("use-memory").checked,mode:$("ai-mode").value,...attachment})});threadId=result.thread_id;$("ai-file").value="";if($("ai-speak").checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(result.answer.slice(0,4000)))}renderContent(waiting.querySelector(".ai-message-content"),result.answer);if(building&&!waiting.querySelector(".app-card"))waiting.querySelector(".ai-message-content").prepend("No complete HTML app received. Ask for a smaller version or a complete HTML file. ");status("");await loadThreads()}catch(e){renderContent(waiting.querySelector(".ai-message-content"),pending.signal.aborted?"Stopped waiting.": "Unable to answer. "+e.message);if(!$("prompt").value)$("prompt").value=text;resizePrompt();status(pending.signal.aborted?"":e.message,true)}finally{waiting.classList.remove("working");pending=null;stop.hidden=true;$("send").hidden=false;busy=false;$("send").disabled=false;$("prompt").focus()}}
+$("sign-out").onclick=()=>firebase.signOut(auth);
+$("sign-in").onclick=async()=>{
+  if(!auth){$("auth-status").textContent="Sign-in is still connecting. Try again in a moment.";return}
+  try{await firebase.signInWithPopup(auth,provider)}
+  catch(e){
+    if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code)){
+      try{sessionStorage.setItem("veter-first",$("prompt").value);sessionStorage.setItem("veter-photo",photoMode?"1":"0");
+        await firebase.signInWithRedirect(auth,provider);return}catch{}
+    }
+    $("auth-status").textContent="Sign-in did not finish. Please try again.";
+  }
+};
 $("new-chat").addEventListener("click",newChat);$("composer").addEventListener("submit",e=>{e.preventDefault();sendMessage($("prompt").value)});$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("composer").requestSubmit()}});
-$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){setBuilder(b.hasAttribute("data-build"),b.hasAttribute("data-code"),b.hasAttribute("data-deep"));$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
-onAuthStateChanged(auth,async u=>{user=u;$("use-memory").checked=false;if(!u){showAuth();return}try{await showWorkspace()}catch(e){status(e.message,true)}});
-getRedirectResult(auth).catch(e=>$("auth-status").textContent=e.message);
+$("messages").addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b){picture(false);setBuilder(b.hasAttribute("data-build"),b.hasAttribute("data-code"),b.hasAttribute("data-deep"));$("prompt").value=b.dataset.prompt;resizePrompt();$("prompt").focus()}});
+workspace(null);
+let wantsPhoto=location.hash==="#photo";
+try{wantsPhoto ||= sessionStorage.getItem("veter-photo")==="1";sessionStorage.removeItem("veter-photo")}catch{}
+if(wantsPhoto)picture(true);
+async function connect(){
+  try{
+    const [core,login]=await Promise.all([import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")]);
+    firebase=login;auth=login.getAuth(core.initializeApp(firebaseConfig));provider=new login.GoogleAuthProvider();
+    login.onAuthStateChanged(auth,account=>{
+      if(account!==user)workspace(account);
+      if(!account&&wantsPhoto&&photoMode&&!$("join").open)join("photo");
+      wantsPhoto=false;
+    });
+    login.getRedirectResult(auth).catch(()=>status("Sign-in did not finish. You can still chat for free."));
+  }catch{
+    $("sign-in").disabled=true;$("sign-in").textContent="Sign-in unavailable · Reload to retry";
+    if(wantsPhoto&&photoMode)join("photo");
+  }
+}
+connect();
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-app").hidden=false});$("install-app").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install-app").hidden=true}});
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

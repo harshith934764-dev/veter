@@ -22,3 +22,52 @@ body #auth-panel{background:var(--studio-panel)!important;border:1px solid var(-
 :root[data-theme] body .ai-orb{background:url(/fold.svg) center/contain no-repeat!important;color:transparent!important;box-shadow:none!important}
 body #auth-panel #sign-in{border-radius:40px;background:linear-gradient(110deg,#2366ed,#6049e9)!important;color:white!important}
 :root[data-theme] body .ai-brand span{color:var(--studio-accent)!important}
+
+:root[data-theme=dark]{color-scheme:dark;--studio-bg:#080910;--studio-panel:#141622;--studio-muted:#b4bbd2;--studio-line:#2e3246;--studio-text:#f5f6ff;--studio-accent:#b2bcff}
+:root[data-theme] body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--studio-bg)!important;color:var(--studio-text)!important}
+:root[data-theme] :is(.ai-top,.ai-sidebar,.ai-composer,.ai-tool-popover,.ai-suggestions button,.ai-chat-menu){background:var(--studio-panel)!important;color:var(--studio-text)!important;border-color:var(--studio-line)!important}
+:root[data-theme] :is(.ai-main,.ai-layout,.ai-messages,.ai-heading,.ai-composer-wrap){background:var(--studio-bg)!important;color:var(--studio-text)!important}
+:root[data-theme] :is(.ai-empty h2,.ai-heading h1,.ai-message-content,.ai-tool-popover label,#prompt,.ai-tools summary,.ai-tools button,#theme-toggle){color:var(--studio-text)!important}
+:root[data-theme] :is(.ai-message-label,.ai-notice,.ai-sidebar-note,.ai-recent-label,.ai-heading p,.ai-copy){color:var(--studio-muted)!important}
+:root[data-theme] :is(.ai-new,.ai-send,#join-open,#sign-in,#photo[aria-pressed=true]){background:var(--studio-accent)!important;color:var(--studio-bg)!important;border:0!important;border-radius:24px!important}
+:root[data-theme] .ai-empty{margin:auto;padding:24px 10px;max-width:670px}
+:root[data-theme] .ai-messages:has(.ai-empty){background:url(/tide.svg) center/100% 78% no-repeat!important;display:flex;flex-direction:column}
+.ai-empty h2{font-size:clamp(30px,4vw,50px)}
+.ai-empty p{margin-bottom:24px}
+:root[data-theme] .ai-suggestions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+:root[data-theme] .ai-suggestions button{border-radius:32px!important;padding:10px 14px!important;font-size:14px}
+:root[data-theme] .ai-suggestions button:hover{border-color:var(--studio-accent)!important}
+:root[data-theme] #composer{border:1px solid var(--studio-line)!important;box-shadow:0 10px 55px #39359118!important}
+:root[data-theme] #composer:focus-within{border-color:var(--studio-accent)!important}
+:root[data-theme] #prompt{background:transparent!important;font-size:16px}
+#prompt::placeholder{color:var(--studio-muted)}
+#join{width:min(90vw,410px);margin:auto;padding:32px 26px;text-align:center;box-sizing:border-box;border:1px solid var(--studio-line);border-radius:28px;background:var(--studio-panel);color:var(--studio-text);box-shadow:0 20px 90px #0005}
+#join::backdrop{background:#03051999;backdrop-filter:blur(8px)}
+#join h2{font-size:28px;letter-spacing:-.05em;margin:18px 0 10px}
+#join p{font-size:15px;color:var(--studio-muted);line-height:1.55;margin:0 0 16px}
+#join p:empty{display:none}
+#join button,#join-open,.photo-save{font-size:14px;font-weight:600;cursor:pointer;padding:10px 16px;white-space:nowrap}
+#join button{display:block;width:100%;padding:13px;margin-top:6px;font-weight:600;white-space:normal}
+#later{background:none;border:0;color:var(--studio-text)}
+.ai-message-content img{display:block;width:min(100%,530px);border-radius:18px;margin-bottom:15px}
+.photo-save{display:inline-block;background:var(--studio-accent);color:var(--studio-bg)!important;border-radius:30px;margin-bottom:8px}
+.guest :is(.ai-memory-toggle,.ai-recent-label,#thread-search,#user-label,.ai-heading,#ai-file),.guest label:has(#ai-file),.guest option:is([value=search],[value=reason]){display:none!important}
+.guest .ai-sidebar-note{line-height:1.6}
+.guest .ai-heading+ #status:empty{display:none}
+:root[data-theme] #status:not(:empty){background:var(--studio-panel)!important;color:var(--studio-text)!important}
+:root[data-theme] [hidden]{display:none!important}
+@media(max-width:760px){
+ :root[data-theme] .ai-tools{gap:5px;flex-wrap:wrap}
+ :root[data-theme] .ai-tools :is(button,summary){padding:8px;font-size:12px}
+ #join-open{padding:8px 12px;font-size:13px}
+ .ai-top-right{gap:6px}
+}
+:root[data-theme] #composer .ai-tools button[aria-pressed=false],:root[data-theme] #composer .ai-tools summary{background:var(--studio-bg)!important;border:1px solid var(--studio-line)!important;border-radius:20px!important;padding:8px 12px}
+:root[data-theme] .ai-message.user .ai-message-body{background:color-mix(in srgb,var(--studio-panel),var(--studio-accent) 10%)!important}
+:root[data-theme] .ai-avatar,:root[data-theme] .ai-account-dot{background:var(--studio-accent)!important;color:var(--studio-bg)!important}
+:root[data-theme] .ai-suggestions button{width:auto!important;flex:0 1 auto!important}
+.guest-links{display:grid;gap:4px;padding-top:12px}
+.guest-links a,.guest-links button{color:var(--studio-text);font:inherit;font-size:14px;text-decoration:none;text-align:left;background:none;border:none;padding:12px;border-radius:14px;cursor:pointer}
+.guest-links :is(a,button):hover{background:var(--studio-line)}
+body:not(.guest) .guest-links{display:none}
+@media(max-width:400px){:root[data-theme] #composer .ai-tools :is(button[aria-pressed=false],summary){padding:8px 6px}}

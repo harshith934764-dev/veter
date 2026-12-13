@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import { Sparkles, ArrowUp, LockKeyhole, Terminal, Code2, GraduationCap, Lightbulb } from "lucide-react";
+import { Sparkles, ArrowUp, ImagePlus, ScanLine, Terminal, Code2, GraduationCap, Lightbulb } from "lucide-react";
 
 export default function Ask(){
   const field = useRef<HTMLTextAreaElement>(null);
@@ -22,9 +22,10 @@ export default function Ask(){
           e.preventDefault();e.currentTarget.form?.requestSubmit()
         }
       }}/>
-      <div><span><LockKeyhole size={13}/> Sign in to send</span><button>Open chat <ArrowUp size={16}/></button></div>
+      <div><span><ScanLine size={13}/> Free guest chat</span><button>Open chat <ArrowUp size={16}/></button></div>
     </form>
     <div className="ideas">
+      <button onClick={()=>{try{sessionStorage.setItem("veter-first",field.current?.value.trim()||"")}catch{return window.alert("Enable browser storage to transfer your draft.")}location.assign("/veter-ai.html#photo")}}><ImagePlus/>Create photo</button>
       <button onClick={()=>{
         try { sessionStorage.setItem("veter-first",field.current?.value.trim() || "") } catch { return window.alert("Enable browser storage to transfer your draft.") }
         location.assign("/veter-ai.html#build")
