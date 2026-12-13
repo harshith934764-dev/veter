@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import { ArrowRight, Terminal, Code2, GraduationCap, Lightbulb } from "lucide-react";
+import { Sparkles, ArrowUp, LockKeyhole, Terminal, Code2, GraduationCap, Lightbulb } from "lucide-react";
 
 export default function Ask(){
   const field = useRef<HTMLTextAreaElement>(null);
@@ -8,17 +8,21 @@ export default function Ask(){
     if(field.current){field.current.value=text;field.current.focus()}
   }
   return <section className="launch">
-    <small>VETER AI</small>
+    <small><Sparkles size={18}/> VETER AI</small>
     <h1>What will you <em>create?</em></h1>
-    <p>Work through a problem, write code or explore a new idea.</p>
+    <p>Ask a question, write code or explore a new idea.</p>
     <form onSubmit={e=>{
       e.preventDefault();
       try{sessionStorage.setItem("veter-first",field.current?.value.trim()||"")}
       catch{if(field.current?.value){window.alert("Copy your question and open AI from the menu. Browser storage is disabled.");return}}
       location.assign("/veter-ai.html")
     }}>
-      <textarea ref={field} aria-label="Draft a question for VETER AI" placeholder="Ask VETER AI anything…" maxLength={12000} rows={2}/>
-      <div><span>Review in chat · Sign-in required</span><button>Open chat <ArrowRight size={16}/></button></div>
+      <textarea ref={field} aria-label="Draft a question for VETER AI" placeholder="Ask VETER AI anything…" maxLength={12000} rows={2} onKeyDown={e=>{
+        if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer:fine)").matches){
+          e.preventDefault();e.currentTarget.form?.requestSubmit()
+        }
+      }}/>
+      <div><span><LockKeyhole size={13}/> Sign in to send</span><button>Open chat <ArrowUp size={16}/></button></div>
     </form>
     <div className="ideas">
       <button onClick={()=>{
