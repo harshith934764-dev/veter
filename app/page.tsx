@@ -1,9 +1,9 @@
 import Ask from "@/components/Ask";
-import { ArrowUpRight, Code2, Monitor, Gamepad2, Sparkles } from "lucide-react";
+import { ArrowUpRight, Code2, Monitor, Gamepad2, Users, ChevronDown } from "lucide-react";
 import Sports from "@/components/Sports";
 
 const products = [
-  [Sparkles, "VETER AI", "Chat, code and create images", "/veter-ai.html"],
+  [Users, "Social", "Watch shorts and connect", "/social.html"],
   [Code2, "Language", "Write your first program", "/veter-programming-language.html"],
   [Gamepad2, "Games", "Explore the arcade", "/play.html"],
   [Monitor, "VETER OS", "Discover the desktop", "/veteros.html"]
@@ -12,9 +12,12 @@ const products = [
 export default function HomePage() {
   return (
     <div className="v-hub">
-      <Ask />
+      <div className="ai-first">
+        <Ask />
+        <a href="#explore" className="more-products">Explore more from VETER <ChevronDown size={17}/></a>
+      </div>
       <section id="explore">
-        <div className="v-heading"><h2>Explore VETER</h2><button data-directory="">View all <ArrowUpRight size={16}/></button></div>
+        <div className="v-heading"><h2>More from VETER</h2><button data-directory="">View all <ArrowUpRight size={16}/></button></div>
         <div className="destinations">
           {products.map(([Icon,title,description,url])=>
             <a href={url} key={url}>

@@ -7,23 +7,23 @@ import Footer from "@/components/Footer";
 export const metadata: Metadata = {
   metadataBase: new URL("https://theveter.in"),
   title: {
-    default: "VETER — Independent Technology Ecosystem",
+    default: "VETER AI — Chat, code and create",
     template: "%s | VETER",
   },
   description:
-    "Explore VETER: an independent technology ecosystem for programming, AI experiments, operating systems, browser games and learning.",
+    "Chat with VETER AI, build apps, write code and create images. Explore VETER games, social, language and more.",
   applicationName: "VETER",
   openGraph: {
-    title: "VETER — Independent Technology Ecosystem",
-    description: "Programming, AI experiments, operating systems and play. Built with curiosity.",
+    title: "VETER AI — Chat, code and create",
+    description: "Ask VETER AI a question, write code or create an image.",
     url: "https://theveter.in",
     siteName: "VETER",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "VETER — Independent Technology Ecosystem",
-    description: "Programming, AI experiments, operating systems and play.",
+    title: "VETER AI — Chat, code and create",
+    description: "Ask VETER AI a question, write code or create an image.",
   },
 };
 

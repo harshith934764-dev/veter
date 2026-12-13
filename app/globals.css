@@ -591,3 +591,36 @@ html[data-theme=light] .launch:before{opacity:.24}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
+
+/* Keep chat in the first viewport and the product catalogue one scroll away. */
+.ai-first{min-height:calc(100svh - 74px);display:flex;flex-direction:column;position:relative}
+.ai-first .launch{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px 0 100px}
+.ai-first .launch h1{font-size:clamp(46px,6.5vw,90px);margin:15px auto}
+.ai-first .launch p{margin:0 auto}
+.ai-first .launch form{width:min(100%,740px);margin:32px auto 18px}
+.ai-first .launch textarea{min-height:70px}
+.ai-first .launch:before{background-size:auto,auto,cover}
+.more-products{position:absolute;bottom:24px;align-self:center;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;padding:10px}
+.more-products:hover{color:var(--mint)}
+.site-nav .actions{position:relative}
+.site-nav .actions .menu{display:flex;gap:4px;width:auto;padding:0 12px;border-radius:22px;font-size:14px}
+.menu[aria-expanded=true] svg{transform:rotate(180deg)}
+.site-nav .actions .nav-links{display:none;position:absolute;top:calc(100% + 12px);right:0;left:auto;order:initial;width:min(330px,92vw);padding:10px;gap:4px;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 44px #01061833;background:var(--surface,#111928)}
+.site-nav .actions .nav-links[data-open=true]{display:grid;grid-template-columns:1fr 1fr}
+.site-nav .actions .nav-links a{padding:12px;border-radius:10px;font-size:14px;color:var(--mint)}
+.site-nav .actions .nav-links a:hover{background:var(--wash,#192942)}
+@media(max-width:940px){.ai-first{min-height:calc(100svh - 64px)}}
+@media(max-width:640px){
+ .site-nav .actions .menu{padding:0 5px;font-size:13px}
+ .ai-first .launch{padding:40px 0 96px}
+ .ai-first .launch h1{font-size:clamp(34px,11vw,52px)}
+ .ai-first .launch form{margin:24px auto 16px}
+ .ai-first .launch:before,[data-theme=dark] .ai-first .launch:before{background-position:center,center,58% center}
+}
+@media(max-width:420px){
+ .site-nav .actions .menu svg{display:none}
+ .site-nav .actions button{width:31px}
+ .site-nav .v-logo{font-size:14px;gap:4px}
+ .site-nav .nav-cta{padding:9px;font-size:11px}
+}
+@media(max-width:350px){.site-nav .v-logo:before{display:none}}

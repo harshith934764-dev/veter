@@ -8,9 +8,9 @@ export default function Ask(){
     if(field.current){field.current.value=text;field.current.focus()}
   }
   return <section className="launch">
-    <i className="sky" aria-hidden="true"/><small><Sparkles size={18}/> VETER AI</small>
-    <h1>What will you <em>create?</em></h1>
-    <p>Ask a question, write code or explore a new idea.</p>
+    <i className="sky" aria-hidden="true"/><small><Sparkles size={28}/></small>
+    <h1>Ask <em>VETER AI</em></h1>
+    <p>Get answers, write code or create an image.</p>
     <form onSubmit={e=>{
       e.preventDefault();
       try{sessionStorage.setItem("veter-first",field.current?.value.trim()||"")}
