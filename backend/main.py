@@ -763,3 +763,44 @@ async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
             return await queue_photo(client,payload,user["uid"])
         except (httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
             raise HTTPException(503,"The community queue is temporarily unavailable. Please try again later.")
+
+
+# Only fetch the curated public boards. Searches and bookmarks stay in the browser.
+_jobs_lock = asyncio.Lock()
+_jobs_until = 0.0
+_jobs_data: dict[str, Any] = {}
+_jobs_india = re.compile(
+    r"\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata)\b",
+    re.I,
+)
+
+
+async def _read_board(client: httpx.AsyncClient, board: str):
+    try:
+        response = await asyncio.wait_for(
+            client.get(f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"), 9
+        )
+        response.raise_for_status()
+        fields = ("id", "title", "location", "absolute_url", "first_published", "application_deadline")
+        return [
+            {field: job.get(field) for field in fields}
+            for job in response.json()["jobs"]
+            if _jobs_india.search((job.get("location") or {}).get("name") or "")
+        ]
+    except (httpx.HTTPError, asyncio.TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+@app.get("/v1/jobs/india")
+async def india_jobs():
+    global _jobs_until, _jobs_data
+    async with _jobs_lock:
+        if time.monotonic() >= _jobs_until:
+            source = Path(__file__).resolve().parents[1] / "app/jobs/boards.json"
+            boards = list(json.loads(source.read_text(encoding="utf-8")))
+            async with httpx.AsyncClient(timeout=8) as client:
+                rows = await asyncio.gather(*(_read_board(client, key) for key in boards))
+            data = {k: v for k, v in zip(boards, rows) if v is not None}
+            _jobs_data = {"at": int(time.time() * 1000), "boards": data}
+            _jobs_until = time.monotonic() + (900 if len(data) == len(boards) else 120)
+        return _jobs_data

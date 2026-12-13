@@ -39,7 +39,7 @@ export default function JobSearch(){
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),12000);
+    const timer=setTimeout(()=>controller.abort(),20000);
     let active=true;
     async function get(url:string){
       const res=await fetch(url,{signal:controller.signal,cache:"no-store"});
@@ -48,12 +48,11 @@ export default function JobSearch(){
     }
     async function sync(){
       const backup=get("/jobs-snapshot.json").catch(()=>null);
-      const results=await Promise.all(sources.map(async ([board,company])=>{
-        try{
-          const data=await get("https://boards-api.greenhouse.io/v1/boards/"+board+"/jobs");
-          return parse(data.jobs,board,company,false);
-        }catch{return null}
-      }));
+      const feed=await get("https://veter-ai-api.onrender.com/v1/jobs/india").catch(()=>null);
+      const results=sources.map(([board,company])=>{
+        const list=feed?.boards?.[board];
+        return Array.isArray(list)?parse(list,board,company,false):null;
+      });
       const snapshot=results.includes(null)?await backup:null;
       if(!active)return;
       const at=snapshot && Date.now()-snapshot.at<7*86400000?snapshot.at:0;
@@ -137,7 +136,7 @@ export default function JobSearch(){
       {matches.length>count&&<button className={s.more} onClick={()=>setCount(count+12)}>Show more jobs</button>}
       <details className={s.sources} open={!status.loading&&!jobs.length}>
         <summary>Employer boards and coverage</summary>
-        <p>Selected public Greenhouse listings for India. Employers manage deadlines and applications. Confirm availability on the original posting.</p>
+        <p>Selected public Greenhouse listings for India. Employer feeds are cached for up to 15 minutes. Employers manage deadlines and applications. Confirm availability on the original posting.</p>
         {sources.map(([key,name])=><a key={key} target="_blank" rel="noopener noreferrer" href={"https://job-boards."+(key==="groww"?"eu.":"")+"greenhouse.io/"+key}>{name} ↗</a>)}
       </details>
     </section>
