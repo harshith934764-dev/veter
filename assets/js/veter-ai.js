@@ -15,7 +15,18 @@ function join(reason){
   $("auth-status").textContent="";
   $("join").showModal();
 }
+let photoOptions=null;
+function warmPhotos(){
+  if(!user)return;
+  if(photoOptions?.owner===user && Date.now()<photoOptions.until)return;
+  const entry={owner:user,until:Date.now()+60000,community:false};
+  photoOptions=entry;
+  api("/v1/photo-options",{cache:"no-store"}).then(data=>{
+    entry.community=data.offer_community===true;
+  }).catch(()=>{entry.until=0});
+}
 function picture(active){
+  if(active)warmPhotos();
   photoMode=active;
   $("photo").setAttribute("aria-pressed",String(active));
   if(active){mode.value="standard";setBuilder(false);$("prompt").placeholder="Describe your photo, lighting and setting…"}
@@ -48,7 +59,8 @@ async function temporaryChat(text,building,signal){
 }
 async function requestPhoto(text,area,signal){
   const submit=community_consent=>api("/v1/photos",{signal,method:"POST",body:JSON.stringify({prompt:text,community_consent,quality:$("photo-quality").value})});
-  let result=await submit(false);
+  const ready=photoOptions?.owner===user && Date.now()<photoOptions.until && photoOptions.community;
+  let result=ready?{offer_community:true}:await submit(false);
   if(!result.offer_community)return result;
   const dialog=$("community");
   dialog.returnValue="cancel";
@@ -64,7 +76,7 @@ async function requestPhoto(text,area,signal){
   const path="/v1/photos/"+encodeURIComponent(result.job)+"?"+query;
   let retries=0;
   area.textContent="In the free queue. Keep this tab open…";
-  let delay=4000;
+  let delay=3000;
   const deadline=Date.now()+1790000;
   while(Date.now()<deadline){
     if(signal.aborted)throw new Error("Stopped waiting.");
@@ -81,7 +93,7 @@ async function requestPhoto(text,area,signal){
     }
     if(check.image)return check;
     const longWait=Number.isFinite(check.eta)&&check.eta>30;
-    delay=check.processing?4000:longWait?9000:5000;
+    delay=check.processing?3000:longWait?7000:4000;
     area.textContent=check.processing?"Generating your photo…":Number.isInteger(check.position)?"Free queue · Position "+check.position+" · Keep this tab open":"Waiting for a free worker…";
   }
   throw new Error("The queue took too long. Try again later.");
@@ -178,7 +190,7 @@ function workspace(account){
   status("");
   if(!account||!$("messages").querySelector(".ai-message"))renderWelcome();
   else status("Guest messages stay in this tab. New messages start a saved chat.");
-  if(user){$("join").close();loadThreads()}
+  if(user){$("join").close();loadThreads();if(photoMode)warmPhotos()}else photoOptions=null;
 }
 function renderWelcome(){ $("messages").innerHTML='<div class="ai-empty"><div class="ai-orb">✦</div><h2>How can I help?</h2><p>'+(user?"Start a conversation or create a photo.":"Free guest chat · No account needed")+'</p><div class="ai-suggestions"><button data-build data-prompt="Build an expense tracker in ₹ with categories, monthly totals and delete buttons.">Build an app</button><button data-prompt="Plot a bar chart of illustrative monthly expenses in Indian rupees">Create a graph</button><button data-prompt="Explain integration with mathematical symbols and examples">Solve maths</button><button data-prompt="Explain a difficult topic in simple words">Learn something</button><button data-prompt="Help me plan my week">Plan my week</button><button data-code data-deep data-prompt="Create a Django task manager with SQLite, CRUD operations and tests.">Complex coding</button><button data-code data-prompt="Review this code and find bugs">Debug code</button></div></div>'; }
 function renderChart(node,raw){

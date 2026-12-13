@@ -552,7 +552,7 @@ class GuestRequest(BaseModel):
     mode: Literal["standard", "code", "complex"] = "standard"
 
 class PhotoRequest(BaseModel):
-    quality: Literal["fast","detail"] = "fast"
+    quality: Literal["turbo","fast","detail"] = "fast"
     community_consent: Literal[True, False] = False
     prompt: str = Field(min_length=1, max_length=2000)
 
@@ -652,17 +652,29 @@ async def free_image_model(client):
             _image_catalog = (time.monotonic()+15, None)
         return _image_catalog[1]
 
+@app.get("/v1/photo-options")
+async def photo_options(user: dict = Depends(current_user)):
+    # Warm the existing catalog cache while the user writes. No prompt is required.
+    limit_public("photo-options",user["uid"],12,120,60)
+    if not _photo_key:
+        return {"offer_community": True}
+    async with httpx.AsyncClient(timeout=3) as client:
+        model = os.getenv("VETER_IMAGE_MODEL") or await free_image_model(client)
+    return {"offer_community": not bool(model)}
+
 async def queue_photo(client, payload, uid):
     if not payload.community_consent:
         return {"offer_community":True}
     limit_public("community",uid,3,20,300)
     models = ["AbsoluteReality","Dreamshaper","Realistic Vision"]
-    fast = payload.quality == "fast"
-    if fast:
+    steps = {"turbo":9, "fast":14, "detail":20}[payload.quality]
+    if payload.quality != "detail":
         models.extend(["ZavyChromaXL","AlbedoBase XL (SDXL)"])
+    if payload.quality == "turbo":
+        models.extend(["Z-Image-Turbo","stable_diffusion","AlbedoBase XL 3.1"])
     response = await client.post(_horde_url+"/async",
         headers={**_horde_headers,"apikey":"0000000000"},
-        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":14 if fast else 20,"n":1},
+        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":steps,"n":1},
               "models":models,
               "r2":False,"shared":True,"trusted_workers":True,"nsfw":False,"censor_nsfw":True})
     if response.status_code in (429,503):
