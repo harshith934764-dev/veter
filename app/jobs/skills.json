@@ -1,0 +1,5 @@
+{
+  "Python": "\\b(python[23]?|django|fastapi|flask|pyspark)\\b",
+  "Java": "\\b(java(?:\\d+)?|spring boot|springboot|j2ee|java se)\\b",
+  "Data Science": "\\b(data scien\\w*|machine learning|deep learning|predictive model\\w*|ml engineer|applied scientist|artificial intelligence|ai engineer|ai\\/ml)\\b"
+}

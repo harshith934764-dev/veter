@@ -75,3 +75,6 @@
 .review li{margin:4px 0}
 .review .apply{margin-top:18px;background:var(--mint);color:var(--ink);padding:13px}
 .board .dismiss{float:right;font-size:23px;width:36px;height:36px;padding:0}
+
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.tags span{background:var(--wash);color:var(--pink);border-radius:7px;padding:3px 9px;font-size:12px;font-weight:600}

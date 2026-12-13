@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import hashlib
 import hmac
 import secrets
@@ -775,15 +776,27 @@ _jobs_india = re.compile(
 )
 
 
+_skill_patterns = {
+    label: re.compile(pattern, re.I)
+    for label, pattern in json.loads((Path(__file__).resolve().parents[1] / "app/jobs/skills.json").read_text()).items()
+}
+
+
+def _job_skills(job):
+    text = re.sub(r"<[^>]*>", " ", html.unescape(job.get("content") or ""))
+    text = " ".join(html.unescape(text).split())
+    return [label for label, pattern in _skill_patterns.items() if pattern.search(text)]
+
+
 async def _read_board(client: httpx.AsyncClient, board: str):
     try:
         response = await asyncio.wait_for(
-            client.get(f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs"), 9
+            client.get(f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true"), 15
         )
         response.raise_for_status()
         fields = ("id", "title", "location", "absolute_url", "first_published", "application_deadline")
         return [
-            {field: job.get(field) for field in fields}
+            {**{field: job.get(field) for field in fields}, "skills": _job_skills(job)}
             for job in response.json()["jobs"]
             if _jobs_india.search((job.get("location") or {}).get("name") or "")
         ]
