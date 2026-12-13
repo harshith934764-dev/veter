@@ -111,7 +111,14 @@ async function generatePhoto(text){
     const img=new Image();img.alt=text;img.src=data.image;await img.decode();
     const link=document.createElement("a");link.href=data.image;link.download="veter-photo."+data.image.split(";")[0].split("/")[1];
     link.textContent="Download photo";link.className="photo-save";
-    area.replaceChildren(img,link,document.createTextNode(" Save before leaving this chat."));
+    const edit=document.createElement("button");
+    edit.type="button";edit.className="ai-copy";edit.textContent="Edit prompt";
+    edit.onclick=()=>{
+      if(busy)return;
+      if($("prompt").value.trim()&&!confirm("Replace your current draft with this photo prompt?"))return;
+      picture(true);$("prompt").value=text;resizePrompt();$("prompt").focus();
+    };
+    area.replaceChildren(img,link,edit,document.createElement("br"),document.createTextNode("Save before leaving this chat."));
     $("messages").scrollTop=$("messages").scrollHeight;status("");
   }catch(e){area.textContent=pending.signal.aborted?"Stopped waiting.":e.message;if(!$("prompt").value)$("prompt").value=text}
   finally{waiting.classList.remove("working");busy=false;pending=null;stop.hidden=true;$("send").hidden=false;$("prompt").focus()}

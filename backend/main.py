@@ -552,7 +552,7 @@ class GuestRequest(BaseModel):
     mode: Literal["standard", "code", "complex"] = "standard"
 
 class PhotoRequest(BaseModel):
-    quality: Literal["turbo","fast","detail"] = "fast"
+    quality: Literal["realistic","turbo","fast","detail"] = "realistic"
     community_consent: Literal[True, False] = False
     prompt: str = Field(min_length=1, max_length=2000)
 
@@ -666,15 +666,30 @@ async def queue_photo(client, payload, uid):
     if not payload.community_consent:
         return {"offer_community":True}
     limit_public("community",uid,3,20,300)
-    models = ["AbsoluteReality","Dreamshaper","Realistic Vision"]
-    steps = {"turbo":9, "fast":14, "detail":20}[payload.quality]
-    if payload.quality != "detail":
-        models.extend(["ZavyChromaXL","AlbedoBase XL (SDXL)"])
-    if payload.quality == "turbo":
-        models.extend(["Z-Image-Turbo","stable_diffusion","AlbedoBase XL 3.1"])
+    prompt = payload.prompt
+    params = {"width":512,"height":512,"n":1}
+    if payload.quality == "realistic":
+        models = ["AbsoluteReality", "Realistic Vision"]
+        params.update(steps=24, cfg_scale=5.5, sampler_name="k_dpmpp_2m", karras=True)
+        subject, _, exclusions = prompt.partition("###")
+        if not subject.strip():
+            raise HTTPException(400, "Describe what should appear in the photo.")
+        negative = ("cartoon, anime, illustration, digital painting, CGI, 3D render, "
+                    "plastic skin, waxy face, airbrushed skin")
+        if exclusions.strip():
+            negative += ", " + exclusions.replace("###", ", ")
+        prompt = (f"Natural color photograph, {subject.strip()}, realistic light and shadows, "
+                  f"true-to-life colors, fine surface texture###{negative}")
+    else:
+        models = ["AbsoluteReality","Dreamshaper","Realistic Vision"]
+        params["steps"] = {"turbo":9, "fast":14, "detail":20}[payload.quality]
+        if payload.quality != "detail":
+            models.extend(["ZavyChromaXL","AlbedoBase XL (SDXL)"])
+        if payload.quality == "turbo":
+            models.extend(["Z-Image-Turbo","stable_diffusion","AlbedoBase XL 3.1"])
     response = await client.post(_horde_url+"/async",
         headers={**_horde_headers,"apikey":"0000000000"},
-        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":steps,"n":1},
+        json={"prompt":prompt,"params":params,
               "models":models,
               "r2":False,"shared":True,"trusted_workers":True,"nsfw":False,"censor_nsfw":True})
     if response.status_code in (429,503):
@@ -712,6 +727,13 @@ async def photo_status(job:uuid.UUID,expires:int,ticket:str,user:dict=Depends(cu
     except (httpx.HTTPError,ValueError,TypeError,KeyError,IndexError,AttributeError):
         raise HTTPException(503,"Could not retrieve your photo from the free queue.")
 
+def photographic_prompt(payload: PhotoRequest) -> str:
+    if payload.quality != "realistic":
+        return payload.prompt
+    return ("Photograph a real scene with lifelike textures and believable lighting. "
+            "Preserve natural skin texture when people are present. Avoid cartoon, "
+            "illustration, CGI and beauty-filter effects. Scene: " + payload.prompt)
+
 @app.post("/v1/photos")
 async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
     if not payload.prompt.strip():
@@ -727,7 +749,7 @@ async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
                     limit_public("photo",user["uid"],3,20,300)
                     response=await client.post("https://openrouter.ai/api/v1/images",
                         headers={"Authorization":"Bearer "+_photo_key},
-                        json={"model":model,"prompt":payload.prompt,"response_format":"b64_json"})
+                        json={"model":model,"prompt":photographic_prompt(payload),"response_format":"b64_json"})
                     if response.status_code in (400,403,422):
                         raise HTTPException(400,"Photo request declined. Try another description.")
                     response.raise_for_status()
