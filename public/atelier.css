@@ -83,3 +83,8 @@ body:not(.guest) .guest-links{display:none}
 
 #photo-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px auto;box-sizing:border-box;width:min(94%,800px);padding:8px 14px;border-radius:16px;background:var(--studio-panel);color:var(--studio-text);font-size:13px}
 #photo-progress button{font:inherit;white-space:nowrap;color:var(--studio-accent);background:none;cursor:pointer;border:0;padding:6px}
+:root[data-theme=dark]{--studio-bg:#070b16;--studio-panel:#101929;--studio-line:#293750;--studio-accent:#99ccff}
+:root[data-theme=dark] .ai-messages:has(.ai-empty){background:linear-gradient(#070b16,rgba(7,11,22,.68),#070b16),url(/ridge0.webp) center/cover!important}
+:root[data-theme] .ai-suggestions button{transition:transform .2s,border-color .2s}
+:root[data-theme] .ai-suggestions button:hover{border-color:var(--studio-accent)!important;transform:translateY(-2px)}
+@media(prefers-reduced-motion:reduce){.ai-suggestions button{transition:none!important;transform:none!important}}

@@ -143,3 +143,4 @@ body.social-page #social-app #view-shorts .reel-nav button:hover{background:#135
  #shorts-feed .short-player,#view-shorts .reel-nav{height:74dvh}
  #social-welcome #shorts{min-height:242px}
 }
+body.social-page:not(.social-light){--paper:#070b16;--panel:#111a2b;--edge:#293750;--mint:#9bcaff;--tint:#192942;background:var(--paper)!important}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import Script from "next/script";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
@@ -31,11 +32,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:'try{document.documentElement.dataset.theme=localStorage.getItem("veter-theme")||"dark"}catch{}'}} /></head>
+      <head><link rel="icon" href="/fold.svg"/><link rel="stylesheet" href="/directory.css"/><script dangerouslySetInnerHTML={{__html:'try{document.documentElement.dataset.theme=localStorage.getItem("veter-theme")||"dark"}catch{}'}} /></head>
       <body>
         <Header />
         <main>{children}</main>
         <Footer />
+        <Script src="/directory.js" />
       </body>
     </html>
   );

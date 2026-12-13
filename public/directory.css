@@ -1,0 +1,17 @@
+#v-directory{margin:auto;width:min(92vw,540px);padding:0;color:#f3f6ff;background:#101828;border:1px solid #32425c;border-radius:22px;box-shadow:0 28px 100px #0008;font:16px/1.5 system-ui}
+#v-directory::backdrop{background:#030a19ad;backdrop-filter:blur(7px)}
+#v-directory>div{display:flex;padding:16px;border-bottom:1px solid #334156}
+#v-directory input,#v-directory button{background:none;border:0;color:inherit;font:inherit}
+#v-directory input{flex:1;min-width:0;outline:none}
+#v-directory input::placeholder{color:#b1bbd1}
+#v-directory button{width:38px;cursor:pointer;font-size:24px}
+#v-directory section{margin:0;padding:10px;max-height:58dvh;overflow:auto}
+#v-directory a{display:block;color:inherit;padding:12px;border-radius:10px;text-decoration:none}
+#v-directory a:after{content:'↗';float:right;color:#a0caff}
+#v-directory a:is(:hover,:focus-visible){background:#263551}
+header nav button.v-find{display:inline-grid!important;place-items:center;flex:none;width:36px;height:36px;color:inherit;background:transparent;border:1px solid #8497b75c;border-radius:50%;padding:0;cursor:pointer}
+header nav button.v-find:hover{background:#89bfff26}
+@media(max-width:800px){
+ body>header nav.wrap:has(.v-find) .links{max-width:100%;min-width:0;overflow:auto;order:3;white-space:nowrap}
+}
+footer .wrap>a{display:inline-block}

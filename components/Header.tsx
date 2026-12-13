@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpRight, Moon, Sun, Menu, X } from "lucide-react";
+import { ArrowUpRight, Moon, Sun, Search, Menu, X } from "lucide-react";
 import {useState} from "react";
 
 const links = [
@@ -23,6 +23,7 @@ export default function Header() {
       </div>
       <div className="actions">
         <button aria-label="Switch light or dark appearance" onClick={toggle}><Sun/><Moon/></button>
+        <button aria-label="Search VETER" data-directory="" onClick={()=>setOpen(false)}><Search/></button>
         <a href="/downloads.html" className="nav-cta">Get VETER <ArrowUpRight size={15}/></a>
         <button className="menu" aria-label="Navigation menu" aria-controls="destinations" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button>
       </div>
