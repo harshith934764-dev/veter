@@ -61,3 +61,17 @@
  .heading button{font-size:12px;padding:9px}
  .meta{font-size:13px}
 }
+
+.board .job .apply{width:auto;padding:0 22px;background:var(--wash);color:var(--pink)}
+.review{margin:auto;background:var(--surface);color:var(--mint);padding:clamp(18px,4vw,32px);width:min(510px,94vw);max-height:90dvh;border:1px solid var(--line);border-radius:24px;overflow-wrap:anywhere}
+.review::backdrop{background:#020819b8;backdrop-filter:blur(5px)}
+.review small{color:var(--pink);font-size:14px}
+.review h2{font-size:23px;line-height:1.2;font-weight:650;margin:8px 0 22px}
+.review label,.review strong{display:block;font-weight:600;margin-top:18px}
+.review input{display:block;width:100%;border:1px dashed var(--pink);padding:12px;border-radius:12px;margin:10px 0;font-size:14px;cursor:pointer}
+.review input::file-selector-button{padding:7px 11px;background:var(--wash);color:var(--pink);border-radius:8px;margin-right:8px;cursor:pointer}
+.board .review p,.review ul,.review div{font-size:14px;line-height:1.5;margin:8px 0}
+.review ul{list-style:disc;padding-left:20px}
+.review li{margin:4px 0}
+.review .apply{margin-top:18px;background:var(--mint);color:var(--ink);padding:13px}
+.board .dismiss{float:right;font-size:23px;width:36px;height:36px;padding:0}

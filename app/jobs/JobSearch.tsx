@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useState} from "react";
 import {ArrowUpRight,Bookmark,BriefcaseBusiness,MapPin,Search,RefreshCw} from "lucide-react";
+import ResumeReview from "./ResumeReview";
 import boards from "./boards.json";
 import s from "./jobs.module.css";
 
@@ -9,9 +10,10 @@ type Posting = {
   first_published?:string; application_deadline?:string;
 };
 type Job = {key:string; title:string; place:string; company:string; url:string; posted:number; cached:boolean};
+const software=/\b(software|developers?|sde\d*|sdet|swe|devops|devsecops|cloud engineer|platform engineer|infrastructure engineer|security engineer|site reliability|sre|qa|quality assurance|test automation|automation engineer|front[ -]?end|back[ -]?end|full[ -]?stack|android|ios|mobile engineer|web engineer|data (engineer\w*|scien\w*|analy\w*)|machine learning|ai|ml|mlops|database|distributed systems|engineering (manager|intern)|java|python|react|golang)\b/i;
 const sources=Object.entries(boards);
 const storageKey="veter-bookmarks-v1";
-const india=/\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata)\b/i;
+const india=/\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata|Kochi|Coimbatore|Ahmedabad|Jaipur|Thiruvananthapuram|Trivandrum|Chandigarh|Indore|Bhubaneswar|Nagpur|Lucknow|Visakhapatnam|Mysuru|Mysore|Vadodara|Mohali|Surat|Madurai|Karnataka|Telangana|Maharashtra|Tamil Nadu|Kerala|Gujarat|Uttar Pradesh)\b/i;
 const early=/\b(intern|internship|graduate|new grad|junior|entry[ -]level|fresher|trainee|apprentice|associate)\b/i;
 const cities=(str:string)=>str.toLowerCase().replaceAll("bangalore","bengaluru").replaceAll("gurgaon","gurugram");
 function parse(list:Posting[],board:string,company:string,cached:boolean):Job[]{
@@ -25,6 +27,8 @@ function parse(list:Posting[],board:string,company:string,cached:boolean):Job[]{
 }
 
 export default function JobSearch(){
+  const [selected,select]=useState<Job|null>(null);
+  const [tech,setTech]=useState(true);
   const [jobs,setJobs]=useState<Job[]>([]);
   const [keyword,setKeyword]=useState(""), [city,setCity]=useState("");
   const [saved,setSaved]=useState<string[]>([]), [temporary,setTemporary]=useState(false);
@@ -39,7 +43,7 @@ export default function JobSearch(){
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),20000);
+    const timer=setTimeout(()=>controller.abort(),60000);
     let active=true;
     async function get(url:string){
       const res=await fetch(url,{signal:controller.signal,cache:"no-store"});
@@ -48,7 +52,18 @@ export default function JobSearch(){
     }
     async function sync(){
       const backup=get("/jobs-snapshot.json").catch(()=>null);
+      let finished=false;
+      backup.then(data=>{
+        if(active&&!finished&&data?.boards&&Date.now()-data.at<7*86400000){
+          const initial=sources.flatMap(([key,name])=>parse(data.boards[key]||[],key,name,true));
+          if(initial.length){
+            setJobs(initial.sort((a,b)=>b.posted-a.posted));
+            setStatus({loading:true,live:0,at:data.at});
+          }
+        }
+      });
       const feed=await get("https://veter-ai-api.onrender.com/v1/jobs/india").catch(()=>null);
+      finished=true;
       const results=sources.map(([board,company])=>{
         const list=feed?.boards?.[board];
         return Array.isArray(list)?parse(list,board,company,false):null;
@@ -73,26 +88,29 @@ export default function JobSearch(){
     try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{setTemporary(true)}
   }
   function reset(){
-    setCity(""); setKeyword(""); setJunior(false); setRemote(false); setBookmarks(false); setCount(12);
+    setTech(false); setCity(""); setKeyword(""); setJunior(false); setRemote(false); setBookmarks(false); setCount(12);
   }
   const terms=keyword.toLowerCase().trim().split(/\s+/);
   const matches=jobs.filter(j=>
-    (!bookmarks||saved.includes(j.key)) && (!remote||/\bremote\b/i.test(j.place)) &&
+    (!tech||software.test(j.title)) && (!bookmarks||saved.includes(j.key)) && (!remote||/\bremote\b/i.test(j.place)) &&
     (!junior||early.test(j.title)) && cities(j.place).includes(cities(city.trim())) &&
     terms.every(t=>(j.title+" "+j.company).toLowerCase().includes(t)));
   const available=jobs.filter(j=>saved.includes(j.key)).length;
   const date=(ms:number)=>new Date(ms).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
   return <div className={s.board}>
+    {selected&&<ResumeReview job={selected} close={()=>select(null)}/>}
     <section className={s.hero}>
       <div className={s.label}><BriefcaseBusiness size={17}/> VETER JOBS</div>
-      <h1>Find your next <em>role.</em></h1>
-      <p>Explore openings across India and apply directly with employers.</p>
+      <h1>Software jobs <em>across India.</em></h1>
+      <p>Find a role, check your résumé and apply on the employer’s site.</p>
       <form className={s.bar} onSubmit={e=>{e.preventDefault();document.getElementById("results")?.focus()}}>
         <label><Search size={21}/><input type="search" aria-label="Job title or company" placeholder="Job title or company" value={keyword} onChange={e=>{setKeyword(e.target.value);setCount(12)}}/></label>
-        <label><MapPin size={21}/><input type="search" placeholder="City or region" aria-label="City or region" value={city} onChange={e=>{setCity(e.target.value);setCount(12)}}/></label>
+        <label><MapPin size={21}/><input type="search" placeholder="All India · city or region" aria-label="City or region" value={city} onChange={e=>{setCity(e.target.value);setCount(12)}}/></label>
         <button>Search jobs</button>
       </form>
       <div className={s.filters}>
+        <button aria-pressed={tech} onClick={()=>{setTech(true);setCount(12)}}>Software &amp; tech</button>
+        <button aria-pressed={!tech} onClick={()=>{setTech(false);setCount(12)}}>All jobs</button>
         <button aria-pressed={city==="Hyderabad"} onClick={()=>{setCity(city==="Hyderabad"?"":"Hyderabad");setCount(12)}}>Hyderabad</button>
         <button aria-pressed={remote} onClick={()=>{setRemote(!remote);setCount(12)}}>Remote</button>
         <button aria-pressed={junior} onClick={()=>{setJunior(!junior);setCount(12)}}>Early career</button>
@@ -101,7 +119,7 @@ export default function JobSearch(){
     </section>
     <section id="results" tabIndex={-1} className={s.results}>
       <div className={s.heading}>
-        <h2 aria-live="polite">{status.loading?"Finding jobs…":matches.length+(bookmarks?" saved":"")+" opening"+(matches.length===1?"":"s")}</h2>
+        <h2 aria-live="polite">{status.loading&&!jobs.length?"Finding jobs…":matches.length+(bookmarks?" saved":"")+" opening"+(matches.length===1?"":"s")}</h2>
         <div>
           <button aria-pressed={bookmarks} onClick={()=>{setBookmarks(!bookmarks);setCount(12)}}><Bookmark size={16}/>Saved ({available})</button>
           <button aria-label="Refresh listings" title="Refresh listings" disabled={status.loading} onClick={()=>{setStatus({...status,loading:true});setRevision(revision+1)}}><RefreshCw size={16}/></button>
@@ -130,7 +148,7 @@ export default function JobSearch(){
             <div className={s.location}><MapPin size={14}/>{j.place}{j.posted>0&&<span> · Posted {date(j.posted)}</span>}{j.cached&&" · Backup"}</div>
           </div>
           <button aria-pressed={chosen} aria-label={(chosen?"Unsave ":"Save ")+j.title+" at "+j.company} onClick={()=>save(j.key)}><Bookmark size={18} fill={chosen?"currentColor":"none"}/></button>
-          <a className={s.apply} href={j.url} target="_blank" rel="noopener noreferrer">View &amp; apply <ArrowUpRight size={16}/></a>
+          <button className={s.apply} onClick={()=>select(j)}>Apply <ArrowUpRight size={16}/></button>
         </article>
       })}
       {matches.length>count&&<button className={s.more} onClick={()=>setCount(count+12)}>Show more jobs</button>}

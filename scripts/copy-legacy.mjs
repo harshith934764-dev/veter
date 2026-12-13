@@ -35,3 +35,7 @@ for (const name of await readdir(root)) {
   await writeFile(target, page);
 }
 await import("./job-snapshot.mjs");
+
+const {copyFile: copyPdfAsset}=await import("node:fs/promises");
+await copyPdfAsset("node_modules/pdfjs-dist/legacy/build/pdf.min.mjs","out/resume-pdf.mjs");
+await copyPdfAsset("node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs","out/resume-worker.mjs");

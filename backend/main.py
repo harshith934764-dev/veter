@@ -770,7 +770,7 @@ _jobs_lock = asyncio.Lock()
 _jobs_until = 0.0
 _jobs_data: dict[str, Any] = {}
 _jobs_india = re.compile(
-    r"\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata)\b",
+    r"\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata|Kochi|Coimbatore|Ahmedabad|Jaipur|Thiruvananthapuram|Trivandrum|Chandigarh|Indore|Bhubaneswar|Nagpur|Lucknow|Visakhapatnam|Mysuru|Mysore|Vadodara|Mohali|Surat|Madurai|Karnataka|Telangana|Maharashtra|Tamil Nadu|Kerala|Gujarat|Uttar Pradesh)\b",
     re.I,
 )
 

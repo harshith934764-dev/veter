@@ -8,7 +8,7 @@ await Promise.all(Object.keys(boards).map(async key=>{
       {signal:AbortSignal.timeout(8000)});
     if(!res.ok) throw Error(String(res.status));
     const {jobs} = await res.json();
-    snapshot.boards[key] = jobs.filter(j=>/\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata)\b/i.test(j.location?.name))
+    snapshot.boards[key] = jobs.filter(j=>/\b(India|Hyderabad|Bengaluru|Bangalore|Pune|Mumbai|Delhi|Gurgaon|Gurugram|Chennai|Noida|Kolkata|Kochi|Coimbatore|Ahmedabad|Jaipur|Thiruvananthapuram|Trivandrum|Chandigarh|Indore|Bhubaneswar|Nagpur|Lucknow|Visakhapatnam|Mysuru|Mysore|Vadodara|Mohali|Surat|Madurai|Karnataka|Telangana|Maharashtra|Tamil Nadu|Kerala|Gujarat|Uttar Pradesh)\b/i.test(j.location?.name))
       .map(({id,title,location,absolute_url,first_published,application_deadline})=>
         ({id,title,location,absolute_url,first_published,application_deadline}));
   } catch { console.warn("No jobs snapshot for",key); }
