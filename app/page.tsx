@@ -1,5 +1,5 @@
 import Ask from "@/components/Ask";
-import { ArrowUpRight, Code2, Monitor, Gamepad2, Users, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Code2, Monitor, Gamepad2, Users, BriefcaseBusiness, ChevronDown } from "lucide-react";
 import Sports from "@/components/Sports";
 
 const products = [
@@ -18,6 +18,7 @@ export default function HomePage() {
       </div>
       <section id="explore">
         <div className="v-heading"><h2>More from VETER</h2><button data-directory="">View all <ArrowUpRight size={16}/></button></div>
+        <a href="/jobs.html" className="jobs-link"><BriefcaseBusiness size={22}/> Explore jobs in India <ArrowUpRight size={18}/></a>
         <div className="destinations">
           {products.map(([Icon,title,description,url])=>
             <a href={url} key={url}>

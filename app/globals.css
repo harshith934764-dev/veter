@@ -624,3 +624,7 @@ html[data-theme=light] .launch:before{opacity:.24}
  .site-nav .nav-cta{padding:9px;font-size:11px}
 }
 @media(max-width:350px){.site-nav .v-logo:before{display:none}}
+.jobs-link{display:flex;align-items:center;gap:12px;padding:18px 20px;margin-bottom:16px;border-radius:16px;background:linear-gradient(115deg,var(--wash),var(--surface));border:1px solid var(--line);font-weight:600}
+.jobs-link svg{color:var(--pink)}
+.jobs-link svg:last-child{margin-left:auto}
+.jobs-link:hover{border-color:var(--pink)}

@@ -34,3 +34,4 @@ for (const name of await readdir(root)) {
   else page = page.replace("</nav>", trigger + "</nav>");
   await writeFile(target, page);
 }
+await import("./job-snapshot.mjs");

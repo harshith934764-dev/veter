@@ -1,6 +1,6 @@
 (() => {
   const pages = [
-    ["Home","/"],["VETER AI","veter-ai"],["Create a photo","veter-ai.html#photo"],["Build an app","veter-ai.html#build"],
+    ["Home","/"],["Jobs in India","jobs"],["VETER AI","veter-ai"],["Create a photo","veter-ai.html#photo"],["Build an app","veter-ai.html#build"],
     ["Code assistant","veter-ai.html#complex"],["VETER Language","veter-programming-language"],["VETER OS","veteros"],
     ["Games","play"],["Social","social"],["Downloads","downloads"],["Documentation","docs"],["Learn","learn"],
     ["Language reference","reference"],["Technical guide","technical-guide"],["Developers","developers"],["Packages","packages"],

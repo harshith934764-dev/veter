@@ -3,7 +3,7 @@ import { ArrowUpRight, Moon, Sun, Search, ChevronDown } from "lucide-react";
 import {useEffect, useRef, useState} from "react";
 
 const links = [
-  ["VETER AI", "/veter-ai.html"], ["Language", "/veter-programming-language.html"],
+  ["VETER AI", "/veter-ai.html"], ["Find jobs", "/jobs.html"], ["Language", "/veter-programming-language.html"],
   ["VETER OS", "/veteros.html"], ["Games", "/play.html"], ["Social", "/social.html"],
   ["Docs", "/docs.html"], ["Classic", "/classic.html"], ["Downloads", "/downloads.html"]
 ];
