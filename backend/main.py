@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
+import secrets
+
 import asyncio
 import json
 import sys
@@ -545,6 +549,7 @@ class GuestRequest(BaseModel):
     mode: Literal["standard", "code", "complex"] = "standard"
 
 class PhotoRequest(BaseModel):
+    community_consent: Literal[True, False] = False
     prompt: str = Field(min_length=1, max_length=2000)
 
 _public_calls = defaultdict(deque)
@@ -605,34 +610,92 @@ async def guest(payload: GuestRequest, request: Request):
         pass
     raise HTTPException(503, "Chat is busy. Please try again shortly.")
 
+
+_queue_secret = secrets.token_bytes(32)
+_horde_url = "https://aihorde.net/api/v2/generate"
+_horde_headers = {"Client-Agent": "VETER:1.0:theveter.in/contact.html"}
+
+def photo_bytes(encoded):
+    if not isinstance(encoded,str) or len(encoded)>16_000_000:
+        raise ValueError("Invalid photo")
+    raw = base64.b64decode(encoded,validate=True)
+    for signature, mime in [(b"\x89PNG\r\n\x1a\n","png"),(b"\xff\xd8\xff","jpeg"),(b"RIFF","webp")]:
+        if raw.startswith(signature) and (mime!="webp" or raw[8:12]==b"WEBP"):
+            return {"image":f"data:image/{mime};base64,{encoded}"}
+    raise ValueError("Unsupported format")
+
+def ticket_for(uid, job, expires):
+    key = (_photo_key or "").encode() or _queue_secret
+    return hmac.new(key, f"veter-photo:{uid}:{job}:{expires}".encode(),hashlib.sha256).hexdigest()
+
+async def queue_photo(client, payload, uid):
+    if not payload.community_consent:
+        return {"offer_community":True}
+    limit_public("community",uid,3,20,300)
+    response = await client.post(_horde_url+"/async",
+        headers={**_horde_headers,"apikey":"0000000000"},
+        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":20,"n":1},
+              "models":["AbsoluteReality","Dreamshaper","Realistic Vision"],
+              "r2":False,"shared":True,"trusted_workers":True,"nsfw":False,"censor_nsfw":True})
+    if response.status_code in (429,503):
+        raise HTTPException(429,"The free queue is full. Please try again in a few minutes.")
+    if response.status_code in (400,403):
+        raise HTTPException(400,"The community service declined this request. Try a different description.")
+    response.raise_for_status()
+    job=str(uuid.UUID(response.json()["id"]))
+    expires=int(time.time())+1800
+    return {"job":job,"expires":expires,"ticket":ticket_for(uid,job,expires)}
+
+@app.get("/v1/photos/{job}")
+async def photo_status(job:uuid.UUID,expires:int,ticket:str,user:dict=Depends(current_user)):
+    if expires < time.time() or not hmac.compare_digest(ticket.encode(),ticket_for(user["uid"],job,expires).encode()):
+        raise HTTPException(403,"Photo session expired. Please start again.")
+    limit_public("check",user["uid"],24,300,60)
+    try:
+        async with httpx.AsyncClient(timeout=30,headers=_horde_headers) as client:
+            response=await client.get(f"{_horde_url}/check/{job}")
+            if response.status_code==404:
+                raise HTTPException(410,"Photo request expired. Please try again.")
+            response.raise_for_status()
+            info=response.json()
+            if info.get("faulted"):
+                raise HTTPException(502,"The free worker could not finish this photo. Please try again.")
+            if not info["done"]:
+                return {"waiting":True,"position":info.get("queue_position"),"processing":bool(info.get("processing"))}
+            result=await client.get(f"{_horde_url}/status/{job}")
+            result.raise_for_status()
+            generation=result.json()["generations"][0]
+            if generation.get("censored") or generation.get("state") in ("censored","csam"):
+                raise HTTPException(422,"The safety filter blocked this photo. Try another description.")
+            return photo_bytes(generation["img"])
+    except (httpx.HTTPError,ValueError,TypeError,KeyError,IndexError,AttributeError):
+        raise HTTPException(503,"Could not retrieve your photo from the free queue.")
+
 @app.post("/v1/photos")
 async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
-    if not _photo_key:
-        raise HTTPException(503, "Photo generation needs an OpenRouter image key.")
     if not payload.prompt.strip():
-        raise HTTPException(400, "Describe your photo.")
-    limit_public("photo",user["uid"],3,20,300)
-    try:
-        async with httpx.AsyncClient(timeout=150) as client:
-            model = os.getenv("VETER_IMAGE_MODEL")
-            if not model:
-                catalog = await client.get("https://openrouter.ai/api/v1/images/models")
-                catalog.raise_for_status()
-                free = [item["id"] for item in catalog.json()["data"] if item["id"].endswith(":free")]
-                if not free:
-                    raise HTTPException(503, "No free photo models are available right now.")
-                model = next((m for m in free if "recraft" in m),free[0])
-            response = await client.post("https://openrouter.ai/api/v1/images",
-                headers={"Authorization":"Bearer "+_photo_key},
-                json={"model":model,"prompt":payload.prompt,"response_format":"b64_json"})
-            if response.status_code == 429:
-                raise HTTPException(429,"Photo service is busy. Please try again later.")
-            response.raise_for_status()
-            encoded = response.json()["data"][0]["b64_json"]
-            raw = base64.b64decode(encoded,validate=True)
-            for signature, mime in [(b"\x89PNG\r\n\x1a\n","png"),(b"\xff\xd8\xff","jpeg"),(b"RIFF","webp")]:
-                if raw.startswith(signature) and (mime!="webp" or raw[8:12]==b"WEBP"):
-                    return {"image":f"data:image/{mime};base64,{encoded}"}
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError):
-        pass
-    raise HTTPException(502,"Couldn’t create that photo. Try a different description or retry later.")
+        raise HTTPException(400,"Describe your photo.")
+    limit_public("photo-start",user["uid"],10,80,300)
+    async with httpx.AsyncClient(timeout=150) as client:
+        if _photo_key and not payload.community_consent:
+            try:
+                model=os.getenv("VETER_IMAGE_MODEL")
+                if not model:
+                    catalog=await client.get("https://openrouter.ai/api/v1/images/models")
+                    catalog.raise_for_status()
+                    model=next((i["id"] for i in catalog.json()["data"] if i["id"].endswith(":free")),None)
+                if model:
+                    limit_public("photo",user["uid"],3,20,300)
+                    response=await client.post("https://openrouter.ai/api/v1/images",
+                        headers={"Authorization":"Bearer "+_photo_key},
+                        json={"model":model,"prompt":payload.prompt,"response_format":"b64_json"})
+                    if response.status_code in (400,403,422):
+                        raise HTTPException(400,"Photo request declined. Try another description.")
+                    response.raise_for_status()
+                    return photo_bytes(response.json()["data"][0]["b64_json"])
+            except (httpx.HTTPError,ValueError,TypeError,KeyError,IndexError,AttributeError):
+                pass
+        try:
+            return await queue_photo(client,payload,user["uid"])
+        except (httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
+            raise HTTPException(503,"The community queue is temporarily unavailable. Please try again later.")

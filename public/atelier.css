@@ -71,3 +71,9 @@ body #auth-panel #sign-in{border-radius:40px;background:linear-gradient(110deg,#
 .guest-links :is(a,button):hover{background:var(--studio-line)}
 body:not(.guest) .guest-links{display:none}
 @media(max-width:400px){:root[data-theme] #composer .ai-tools :is(button[aria-pressed=false],summary){padding:8px 6px}}
+#community{margin:auto;width:min(92vw,440px);box-sizing:border-box;border:1px solid var(--studio-line);border-radius:24px;background:var(--studio-panel);color:var(--studio-text);padding:26px}
+#community::backdrop{background:#080912aa;backdrop-filter:blur(7px)}
+#community h2{margin:0 0 14px;letter-spacing:-.04em;font-size:24px}
+#community p{font-size:15px;line-height:1.55;color:var(--studio-muted);margin:12px 0}
+#community button{font-size:14px;padding:12px 16px;border-radius:25px;color:inherit;background:var(--studio-bg);border:1px solid var(--studio-line);cursor:pointer;margin:8px 6px 0 0}
+#community button[value=agree]{background:var(--studio-accent);color:var(--studio-bg);font-weight:600}

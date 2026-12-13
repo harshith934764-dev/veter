@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);let user=null,threadId=null,busy=false,i
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(s,error=false){$("status").textContent=s;$("status").style.background=error?"#3b1d29":""}
 async function token(){if(!user)throw new Error("Please sign in first.");return user.getIdToken()}
-async function api(path,options={}){const t=await token();const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+t,...options.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||"Veter AI request failed.");return data}
+async function api(path,options={}){const t=await token();const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+t,...options.headers}});const data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(data.detail||"Veter AI request failed."),{status:r.status});return data}
 let historyTurns=[], replies=0, photoMode=false, reminded=false;
 try{reminded=!!sessionStorage.getItem("veter-reminded")}catch{}
 function join(reason){
@@ -46,6 +46,41 @@ async function temporaryChat(text,building,signal){
   }
   return data;
 }
+async function requestPhoto(text,area,signal){
+  const submit=community_consent=>api("/v1/photos",{signal,method:"POST",body:JSON.stringify({prompt:text,community_consent})});
+  let result=await submit(false);
+  if(!result.offer_community)return result;
+  const dialog=$("community");
+  dialog.returnValue="cancel";
+  const closed=new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
+  signal.addEventListener("abort",()=>dialog.close("cancel"),{once:true});
+  dialog.showModal();
+  await closed;
+  if(dialog.returnValue!=="agree"||signal.aborted)throw new Error("Photo cancelled. Your draft is ready to edit.");
+  area.textContent="Joining the free photo queue…";
+  result=await submit(true);
+  if(!result.job)throw new Error("Could not join the queue.");
+  const query=new URLSearchParams({expires:result.expires,ticket:result.ticket});
+  const path="/v1/photos/"+encodeURIComponent(result.job)+"?"+query;
+  let retries=0;
+  area.textContent="In the free queue. Keep this tab open…";
+  for(let attempt=0;attempt<144;attempt++){
+    await new Promise((resolve,reject)=>{
+      const abort=()=>{clearTimeout(timer);reject(new Error("Stopped waiting."))};
+      const timer=setTimeout(()=>{signal.removeEventListener("abort",abort);resolve()},12000);
+      signal.addEventListener("abort",abort,{once:true});
+    });
+    let check;
+    try{check=await api(path,{signal});retries=0}
+    catch(e){
+      if(signal.aborted||++retries>2||[401,403,410,422,502].includes(e.status))throw e;
+      area.textContent="Reconnecting to the queue…";continue;
+    }
+    if(check.image)return check;
+    area.textContent=check.processing?"Generating your photo…":Number.isInteger(check.position)?"Free queue · Position "+check.position+" · Keep this tab open":"Waiting for a free worker…";
+  }
+  throw new Error("The queue took too long. Try again later.");
+}
 async function generatePhoto(text){
   if(!user){join("photo");return}
   if(text.length>2000){status("Keep your description under 2,000 characters.",true);return}
@@ -55,7 +90,7 @@ async function generatePhoto(text){
   waiting.classList.add("working");waiting.querySelector(".ai-copy").remove();
   const area=waiting.querySelector(".ai-message-content");
   try{
-    const data=await api("/v1/photos",{signal:pending.signal,method:"POST",body:JSON.stringify({prompt:text})});
+    const data=await requestPhoto(text,area,pending.signal);
     const img=new Image();img.alt=text;img.src=data.image;await img.decode();
     const link=document.createElement("a");link.href=data.image;link.download="veter-photo."+data.image.split(";")[0].split("/")[1];
     link.textContent="Download photo";link.className="photo-save";
