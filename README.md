@@ -1,72 +1,80 @@
-# 🚀 Veter Programming Language
+# VETER AI
 
-**Build beyond the ordinary.**
+[Open VETER AI](https://theveter.in/) · [Chat workspace](https://theveter.in/veter-ai.html) · [Language guide](https://theveter.in/learn.html) · [Test runs](https://github.com/harshith934764-dev/veter/actions)
 
-Veter is an independently developed programming-language project created to make programming approachable through its own distinctive syntax.
+VETER AI is a web app for asking questions, writing code and creating images. This repository also contains the Veter programming language, its C++ compiler, a browser editor and a collection of games.
 
-🌐 **Official Website:** https://theveter.in/  
-- **Ecosystem Roadmap:** https://theveter.in/roadmap.html  
-📘 **Learning Guide:** https://theveter.in/learn.html
-- **Documentation:** https://theveter.in/docs.html
-- **Documentation Hub:** https://theveter.in/documentation.html
-- **Language Reference:** https://theveter.in/reference.html
-- **Ecosystem:** https://theveter.in/ecosystem.html
-- **Studio vision:** https://theveter.in/studio.html
-- **Example showcase:** https://theveter.in/showcase.html
-- **Community:** https://theveter.in/community.html
-- **Developers Portal:** https://theveter.in/developers.html
-- **Package Manager proposal:** https://theveter.in/packages.html
-- **Downloads Center:** https://theveter.in/downloads.html
+[![VETER AI homepage with a chat box and shortcuts for photos, coding and learning](.github/veter-ai.jpg)](https://theveter.in/)
 
-## ✨ About Veter
+## Try it in one minute
 
-Veter is an original programming language project developed under the Veter name. Its source files use the `.vtr` extension.
+1. Open [VETER AI](https://theveter.in/) and choose **Learn SQL**.
+2. Edit the suggested question, then use the arrow to open the chat workspace.
+3. Review your draft and send it. Try asking for a second example with two tables and three rows each.
 
-The goal is to build a simple and approachable programming experience.
+Guest chats disappear on reload. Photo generation requires sign-in and depends on provider availability. Public photo queues can expose prompts and images to volunteers, so keep personal information out of them.
 
-## 🧩 Project Resources
+## Follow a request through the code
 
-- **Official Website:** Visit the Veter website.
-- **Learning Guide:** Learn the basics of Veter.
-- **Source Code:** Explore this public GitHub repository.
-- **Downloads:** Find available project downloads on the official website.
+| Step | Implementation |
+| --- | --- |
+| Choose a mode and write a draft | [React and TypeScript composer](components/Ask.tsx) |
+| Transfer the draft to the chat tab and render replies | [Browser client](assets/js/veter-ai.js) |
+| Handle requests and connect to model providers | [Python and FastAPI service](veter-ai-api/main.py) |
+| Export the Next.js site alongside standalone HTML apps | [Export script](scripts/copy-legacy.mjs) |
 
-## 💻 Getting Started
+## Run the website locally
 
-1. Visit https://theveter.in/
-2. Open the Learning Guide.
-3. Read the syntax examples for your installed version.
-4. Create a file named `hello.vtr`.
-5. Try writing your first Veter program in a compatible environment.
+Install Node.js 22 with npm and Python 3. From a terminal, run the following commands.
 
-## 📁 File Extension
-
-```text
-.vtr
+```bash
+git clone https://github.com/harshith934764-dev/veter.git
+cd veter
+npm install
+npm run build
+python -m http.server 8000 --bind 127.0.0.1 --directory out
 ```
 
-## 🛠️ Development
+Open [the local homepage](http://127.0.0.1:8000/). Use the full build to include the chat workspace, browser games and documentation. For work on React pages alone, use `npm run dev`.
 
-Veter is an actively evolving independent project. Features and tools may change between versions.
+The static server does not run a model. Chat and image features can contact external services. See [AI setup](VETER_AI_SETUP.md) before configuring a separate API. Keep provider keys on the server.
 
-## 🤝 Contributions
+## Run a Veter program
 
-Suggestions, feedback, and ideas from developers are welcome.
+Save this example as `sum.vtr` in the repository root.
 
-## 📬 Contact
+```text
+do add(first, second)
+give first + second
+end
+remember total as add(20, 22)
+display total
+```
 
-**Email:** harshith934764@gmail.com
+With a C++20 compiler on Linux, run these commands. The program prints `42`.
 
----
+```bash
+g++ -std=c++20 downloads/veter_core_1_0.cpp -o /tmp/veter-core
+/tmp/veter-core sum.vtr
+```
 
-© 2026 Veter Project. All rights reserved.
+The [Core 1.0 source](downloads/veter_core_1_0.cpp) implements a subset of the [language specification](VETER_LANGUAGE_SPECIFICATION.md). See the [reference](https://theveter.in/reference.html) and [examples](https://theveter.in/showcase.html) for more.
 
-## Core 1.0 compiler tests
+## Verify changes
 
-The Core 1.0 console compiler has a regression suite. With Python 3 and a C++20 `g++` compiler installed, run from the repository root:
+Run the compiler and package checks from the repository root with Python 3 and a C++20 build of g++.
 
 ```bash
 python tests/test_core_1_0.py
+python tests/test_package_validator.py
 ```
 
-The suite covers arithmetic, negative values, comparisons, logical conditions, loops, input, and selected runtime errors. It does not certify every Veter runtime or planned language feature. See [`tests/README.md`](tests/README.md) for details.
+The [test guide](tests/README.md) describes coverage. For website changes, follow the [contribution guide](.github/CONTRIBUTING.md) to check keyboard navigation, mobile layouts and draft transfer.
+
+## More from VETER
+
+[Studio](https://theveter.in/studio.html) · [Games](https://theveter.in/play.html) · [Social](https://theveter.in/social.html) · [Downloads](https://theveter.in/downloads.html) · [Documentation](https://theveter.in/docs.html) · [Roadmap](https://theveter.in/roadmap.html) · [Community](https://theveter.in/community.html)
+
+Created by [Harshith Reddy](https://github.com/harshith934764-dev) · [Contact](https://theveter.in/contact.html)
+
+© 2026 Veter Project. All rights reserved.
