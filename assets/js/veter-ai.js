@@ -57,6 +57,13 @@ async function temporaryChat(text,building,signal){
   }
   return data;
 }
+let photoTask=null;
+const progress=$("photo-progress");
+function clearPhotoTask(){
+  photoTask?.abort();photoTask=null;
+  progress.hidden=true;$("photo-state").replaceChildren();
+}
+$("photo-stop").onclick=()=>{if(photoTask)photoTask.abort();else clearPhotoTask()};
 async function requestPhoto(text,area,signal){
   const submit=community_consent=>api("/v1/photos",{signal,method:"POST",body:JSON.stringify({prompt:text,community_consent,quality:$("photo-quality").value})});
   const ready=photoOptions?.owner===user && Date.now()<photoOptions.until && photoOptions.community;
@@ -75,6 +82,7 @@ async function requestPhoto(text,area,signal){
   const query=new URLSearchParams({expires:result.expires,ticket:result.ticket});
   const path="/v1/photos/"+encodeURIComponent(result.job)+"?"+query;
   let retries=0;
+  $("photo-state").textContent="Photo queued · You can keep chatting";
   area.textContent="In the free queue. Keep this tab open…";
   let delay=3000;
   const deadline=Date.now()+1790000;
@@ -94,6 +102,8 @@ async function requestPhoto(text,area,signal){
     if(check.image)return check;
     const longWait=Number.isFinite(check.eta)&&check.eta>30;
     delay=check.processing?3000:longWait?7000:4000;
+    const estimate=Number.isFinite(check.eta)&&check.eta>0?" · ~"+Math.ceil(check.eta/60)+" min":"";
+    $("photo-state").textContent=check.processing?"Generating photo…":"Photo queued"+estimate;
     area.textContent=check.processing?"Generating your photo…":Number.isInteger(check.position)?"Free queue · Position "+check.position+" · Keep this tab open":"Waiting for a free worker…";
   }
   throw new Error("The queue took too long. Try again later.");
@@ -101,14 +111,20 @@ async function requestPhoto(text,area,signal){
 async function generatePhoto(text){
   if(!user){join("photo");return}
   if(text.length>2000){status("Keep your description under 2,000 characters.",true);return}
-  busy=true;pending=new AbortController();stop.hidden=false;$("send").hidden=true;
+  if(photoTask){status("A photo is already in progress. You can keep chatting.",true);picture(false);return}
+  const task=new AbortController();
+  photoTask=task;
+  progress.hidden=false;$("photo-state").textContent="Preparing photo…";$("photo-stop").textContent="Stop waiting";
   $("prompt").value="";resizePrompt();addMessage("user",text);
+  picture(false);status("");
   const waiting=addMessage("assistant","Creating your photo…");
   waiting.classList.add("working");waiting.querySelector(".ai-copy").remove();
   const area=waiting.querySelector(".ai-message-content");
   try{
-    const data=await requestPhoto(text,area,pending.signal);
+    const data=await requestPhoto(text,area,task.signal);
+    if(task.signal.aborted)return;
     const img=new Image();img.alt=text;img.src=data.image;await img.decode();
+    if(task.signal.aborted)return;
     const link=document.createElement("a");link.href=data.image;link.download="veter-photo."+data.image.split(";")[0].split("/")[1];
     link.textContent="Download photo";link.className="photo-save";
     const edit=document.createElement("button");
@@ -119,9 +135,24 @@ async function generatePhoto(text){
       picture(true);$("prompt").value=text;resizePrompt();$("prompt").focus();
     };
     area.replaceChildren(img,link,edit,document.createElement("br"),document.createTextNode("Save before leaving this chat."));
-    $("messages").scrollTop=$("messages").scrollHeight;status("");
-  }catch(e){area.textContent=pending.signal.aborted?"Stopped waiting.":e.message;if(!$("prompt").value)$("prompt").value=text}
-  finally{waiting.classList.remove("working");busy=false;pending=null;stop.hidden=true;$("send").hidden=false;$("prompt").focus()}
+    if(waiting.isConnected && waiting===$("messages").lastElementChild){
+      $("messages").scrollTop=$("messages").scrollHeight;progress.hidden=true;
+    }else{
+      $("photo-state").replaceChildren("Photo ready ",link.cloneNode(true));$("photo-stop").textContent="Dismiss";
+    }
+  }catch(e){
+    if(photoTask!==task)return;
+    area.textContent=task.signal.aborted?"Stopped waiting.":e.message;
+    if(waiting.isConnected && waiting===$("messages").lastElementChild){
+      progress.hidden=true;
+      if(!$("prompt").value&&!busy){picture(true);$("prompt").value=text;resizePrompt()}
+    }else{
+      $("photo-state").textContent=area.textContent;$("photo-stop").textContent="Dismiss";
+    }
+  }finally{
+    waiting.classList.remove("working");
+    if(photoTask===task)photoTask=null;
+  }
 }
 const draft=$("draft");
 const build=$("build-app");
@@ -183,7 +214,7 @@ function workspace(account){
   const previous=user;
   user=account;
   if(previous && previous.uid!==user?.uid){
-    pending?.abort();closeChatMenu();$("prompt").value="";$("ai-file").value="";$("source-files").value="";
+    pending?.abort();clearPhotoTask();closeChatMenu();$("prompt").value="";$("ai-file").value="";$("source-files").value="";
     picture(false);mode.value="standard";setBuilder(false);
   }
   threadId=null;historyTurns=[];$("thread-list").replaceChildren();$("thread-search").value="";
@@ -234,8 +265,7 @@ function hideRail(){
 }
 $("side-photo").onclick=()=>{hideRail();picture(true);join("photo")};
 function newChat(){if(busy)return;hideRail();historyTurns=[];picture(false);threadId=null;mode.value="standard";setBuilder(false);$("prompt").value="";$("ai-file").value="";status("");
-  if(!account||!$("messages").querySelector(".ai-message"))renderWelcome();
-  else status("Guest messages stay in this tab. New messages start a saved chat.");$("prompt").focus();loadThreads()}
+  renderWelcome();$("prompt").focus();loadThreads()}
 let pending=null;
 const stop=document.createElement("button");
 stop.type="button";stop.className="ai-send";stop.textContent="■";

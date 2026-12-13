@@ -552,7 +552,7 @@ class GuestRequest(BaseModel):
     mode: Literal["standard", "code", "complex"] = "standard"
 
 class PhotoRequest(BaseModel):
-    quality: Literal["realistic","turbo","fast","detail"] = "realistic"
+    quality: Literal["express","realistic","turbo","fast","detail"] = "realistic"
     community_consent: Literal[True, False] = False
     prompt: str = Field(min_length=1, max_length=2000)
 
@@ -668,9 +668,12 @@ async def queue_photo(client, payload, uid):
     limit_public("community",uid,3,20,300)
     prompt = payload.prompt
     params = {"width":512,"height":512,"n":1}
-    if payload.quality == "realistic":
+    if payload.quality in ("realistic","express"):
         models = ["AbsoluteReality", "Realistic Vision"]
-        params.update(steps=24, cfg_scale=5.5, sampler_name="k_dpmpp_2m", karras=True)
+        if payload.quality == "express":
+            models.extend(["Juggernaut XL", "majicMIX realistic",
+                           "ICBINP - I Can't Believe It's Not Photography", "SDXL 1.0"])
+        params.update(steps=18 if payload.quality == "express" else 24, cfg_scale=5.5, sampler_name="k_dpmpp_2m", karras=True)
         subject, _, exclusions = prompt.partition("###")
         if not subject.strip():
             raise HTTPException(400, "Describe what should appear in the photo.")
@@ -728,7 +731,7 @@ async def photo_status(job:uuid.UUID,expires:int,ticket:str,user:dict=Depends(cu
         raise HTTPException(503,"Could not retrieve your photo from the free queue.")
 
 def photographic_prompt(payload: PhotoRequest) -> str:
-    if payload.quality != "realistic":
+    if payload.quality not in ("realistic","express"):
         return payload.prompt
     return ("Photograph a real scene with lifelike textures and believable lighting. "
             "Preserve natural skin texture when people are present. Avoid cartoon, "

@@ -80,3 +80,6 @@ body:not(.guest) .guest-links{display:none}
 #community{max-height:92dvh;overflow:auto}
 #community label{font-size:14px;font-weight:600}
 #photo-quality{display:block;width:100%;font:inherit;padding:10px 12px;background:var(--studio-bg);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:12px;margin:7px 0 14px}
+
+#photo-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px auto;box-sizing:border-box;width:min(94%,800px);padding:8px 14px;border-radius:16px;background:var(--studio-panel);color:var(--studio-text);font-size:13px}
+#photo-progress button{font:inherit;white-space:nowrap;color:var(--studio-accent);background:none;cursor:pointer;border:0;padding:6px}
