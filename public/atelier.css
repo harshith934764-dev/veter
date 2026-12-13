@@ -77,3 +77,6 @@ body:not(.guest) .guest-links{display:none}
 #community p{font-size:15px;line-height:1.55;color:var(--studio-muted);margin:12px 0}
 #community button{font-size:14px;padding:12px 16px;border-radius:25px;color:inherit;background:var(--studio-bg);border:1px solid var(--studio-line);cursor:pointer;margin:8px 6px 0 0}
 #community button[value=agree]{background:var(--studio-accent);color:var(--studio-bg);font-weight:600}
+#community{max-height:92dvh;overflow:auto}
+#community label{font-size:14px;font-weight:600}
+#photo-quality{display:block;width:100%;font:inherit;padding:10px 12px;background:var(--studio-bg);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:12px;margin:7px 0 14px}

@@ -47,7 +47,7 @@ async function temporaryChat(text,building,signal){
   return data;
 }
 async function requestPhoto(text,area,signal){
-  const submit=community_consent=>api("/v1/photos",{signal,method:"POST",body:JSON.stringify({prompt:text,community_consent})});
+  const submit=community_consent=>api("/v1/photos",{signal,method:"POST",body:JSON.stringify({prompt:text,community_consent,quality:$("photo-quality").value})});
   let result=await submit(false);
   if(!result.offer_community)return result;
   const dialog=$("community");
@@ -64,19 +64,24 @@ async function requestPhoto(text,area,signal){
   const path="/v1/photos/"+encodeURIComponent(result.job)+"?"+query;
   let retries=0;
   area.textContent="In the free queue. Keep this tab open…";
-  for(let attempt=0;attempt<144;attempt++){
+  let delay=4000;
+  const deadline=Date.now()+1790000;
+  while(Date.now()<deadline){
+    if(signal.aborted)throw new Error("Stopped waiting.");
     await new Promise((resolve,reject)=>{
       const abort=()=>{clearTimeout(timer);reject(new Error("Stopped waiting."))};
-      const timer=setTimeout(()=>{signal.removeEventListener("abort",abort);resolve()},12000);
+      const timer=setTimeout(()=>{signal.removeEventListener("abort",abort);resolve()},delay);
       signal.addEventListener("abort",abort,{once:true});
     });
     let check;
     try{check=await api(path,{signal});retries=0}
     catch(e){
       if(signal.aborted||++retries>2||[401,403,410,422,502].includes(e.status))throw e;
-      area.textContent="Reconnecting to the queue…";continue;
+      delay=12000;area.textContent="Reconnecting to the queue…";continue;
     }
     if(check.image)return check;
+    const longWait=Number.isFinite(check.eta)&&check.eta>30;
+    delay=check.processing?4000:longWait?9000:5000;
     area.textContent=check.processing?"Generating your photo…":Number.isInteger(check.position)?"Free queue · Position "+check.position+" · Keep this tab open":"Waiting for a free worker…";
   }
   throw new Error("The queue took too long. Try again later.");

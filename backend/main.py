@@ -71,6 +71,12 @@ class ChatRequest(BaseModel):
     filename: str = Field(default="attachment.pdf", max_length=200)
 
 
+# Reuse the provider's public signing keys. Each request still verifies its own token.
+_firebase_keys = jwt.PyJWKClient(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+    lifespan=300, timeout=8,
+)
+
 def current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict[str, Any]:
@@ -78,10 +84,7 @@ def current_user(
         raise HTTPException(status_code=401, detail="Sign in to Veter AI first.")
     token = credentials.credentials
     try:
-        jwks = jwt.PyJWKClient(
-            "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
-        )
-        signing_key = jwks.get_signing_key_from_jwt(token)
+        signing_key = _firebase_keys.get_signing_key_from_jwt(token)
         claims = jwt.decode(
             token,
             signing_key.key,
@@ -549,6 +552,7 @@ class GuestRequest(BaseModel):
     mode: Literal["standard", "code", "complex"] = "standard"
 
 class PhotoRequest(BaseModel):
+    quality: Literal["fast","detail"] = "fast"
     community_consent: Literal[True, False] = False
     prompt: str = Field(min_length=1, max_length=2000)
 
@@ -628,14 +632,38 @@ def ticket_for(uid, job, expires):
     key = (_photo_key or "").encode() or _queue_secret
     return hmac.new(key, f"veter-photo:{uid}:{job}:{expires}".encode(),hashlib.sha256).hexdigest()
 
+# Cache availability only. Never store prompts or results in the shared cache.
+_image_catalog_lock = asyncio.Lock()
+_image_catalog = (0.0, None)
+
+async def free_image_model(client):
+    global _image_catalog
+    async with _image_catalog_lock:
+        until, selected = _image_catalog
+        if until > time.monotonic():
+            return selected
+        try:
+            response = await client.get("https://openrouter.ai/api/v1/images/models", timeout=3.0)
+            response.raise_for_status()
+            selected = next((item["id"] for item in response.json()["data"]
+                             if item["id"].endswith(":free")), None)
+            _image_catalog = (time.monotonic()+180, selected)
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+            _image_catalog = (time.monotonic()+15, None)
+        return _image_catalog[1]
+
 async def queue_photo(client, payload, uid):
     if not payload.community_consent:
         return {"offer_community":True}
     limit_public("community",uid,3,20,300)
+    models = ["AbsoluteReality","Dreamshaper","Realistic Vision"]
+    fast = payload.quality == "fast"
+    if fast:
+        models.extend(["ZavyChromaXL","AlbedoBase XL (SDXL)"])
     response = await client.post(_horde_url+"/async",
         headers={**_horde_headers,"apikey":"0000000000"},
-        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":20,"n":1},
-              "models":["AbsoluteReality","Dreamshaper","Realistic Vision"],
+        json={"prompt":payload.prompt,"params":{"width":512,"height":512,"steps":14 if fast else 20,"n":1},
+              "models":models,
               "r2":False,"shared":True,"trusted_workers":True,"nsfw":False,"censor_nsfw":True})
     if response.status_code in (429,503):
         raise HTTPException(429,"The free queue is full. Please try again in a few minutes.")
@@ -661,7 +689,8 @@ async def photo_status(job:uuid.UUID,expires:int,ticket:str,user:dict=Depends(cu
             if info.get("faulted"):
                 raise HTTPException(502,"The free worker could not finish this photo. Please try again.")
             if not info["done"]:
-                return {"waiting":True,"position":info.get("queue_position"),"processing":bool(info.get("processing"))}
+                return {"waiting":True,"position":info.get("queue_position"),
+                        "processing":bool(info.get("processing")), "eta":info.get("wait_time")}
             result=await client.get(f"{_horde_url}/status/{job}")
             result.raise_for_status()
             generation=result.json()["generations"][0]
@@ -681,9 +710,7 @@ async def photo(payload: PhotoRequest, user: dict = Depends(current_user)):
             try:
                 model=os.getenv("VETER_IMAGE_MODEL")
                 if not model:
-                    catalog=await client.get("https://openrouter.ai/api/v1/images/models")
-                    catalog.raise_for_status()
-                    model=next((i["id"] for i in catalog.json()["data"] if i["id"].endswith(":free")),None)
+                    model=await free_image_model(client)
                 if model:
                     limit_public("photo",user["uid"],3,20,300)
                     response=await client.post("https://openrouter.ai/api/v1/images",
